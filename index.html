@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>個資去敏工具</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#070f26);--panel:light-dark(#fff,#0f1b3d);--ink:light-dark(#0b1f4b,#e8ecf7);--soft:light-dark(#53607e,#a7b1cc);--band:#0b1f4b;--line:light-dark(#d6dcea,#26345e);--acc:#e0115f;--ok:light-dark(#0a7a4b,#4fd3a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Red Hat Text","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2{font-family:"Red Hat Display","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.1;margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+button,.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 20px;min-height:44px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+button:focus-visible,.btn:focus-visible,#drop:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff;padding:36px 0 44px}
+header h1{font-size:clamp(32px,5vw,48px)}
+header p{margin:10px 0 0;color:#c9d3ee;max-width:62ch}
+.safe{display:inline-block;margin-top:14px;padding:6px 12px;border-radius:999px;background:#13306f;color:#fff;font-size:14px}
+#drop{margin-top:26px;background:#fff;color:#0b1f4b;border:3px dashed #8da2d6;border-radius:18px;padding:44px 20px;text-align:center;transition:background .15s,border-color .15s}
+#drop.over{background:#fde7ef;border-color:var(--acc)}
+#drop h2{font-size:clamp(22px,3.2vw,30px)}
+#drop p{margin:8px auto 18px;color:#53607e;max-width:none}
+#pick{background:var(--acc);color:#fff}
+.fmt{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}
+.fmt span{border:1px solid #cdd6ee;border-radius:8px;padding:4px 10px;font-size:14px;color:#33416a}
+</style>
+<header>
+  <div class="wrap">
+    <h1>個資去敏工具</h1>
+    <p>Excel、Word、PDF 拖進來，自動把姓名、電話、Email、地址、帳號、身分證、生日、車牌、LINE ID 遮起來，另外列出可能漏網的地方給你確認。</p>
+    <span class="safe">檔案只在這台電腦的瀏覽器裡處理，不會上傳到任何地方</span>
+    <div id="drop" tabindex="0" role="button" aria-label="選擇或拖曳檔案">
+      <h2>把檔案拖到這裡</h2>
+      <p>可以一次放好幾個檔案</p>
+      <button id="pick" type="button">選擇檔案</button>
+      <input id="file" type="file" multiple hidden accept=".xlsx,.xlsm,.xls,.csv,.docx,.pdf">
+      <div class="fmt"><span>Excel：.xlsx .xlsm .xls .csv</span><span>Word：.docx</span><span>PDF：.pdf（有文字的）</span></div>
+    </div>
+  </div>
+</header>
+
+<style>
+#results{padding:28px 0 8px}
+#results:empty{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px}
+.card h3{margin:0;font-size:18px;overflow-wrap:anywhere}
+.status{margin:6px 0 0;color:var(--soft)}
+.status.done{color:var(--ok);font-weight:600}
+.status.err{color:var(--acc);font-weight:600}
+.bar{height:8px;border-radius:8px;background:var(--line);margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.rep{margin:12px 0 0;padding-left:20px;color:var(--soft)}
+.dl{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.dl a{background:var(--acc);color:#fff}
+.chk{margin-top:16px}
+.chk h4{margin:0 0 8px;font-size:16px}
+.chk h4 b{color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:600}
+td.why{color:var(--acc);white-space:nowrap}
+.tbox{max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.clear{background:transparent;color:var(--soft);border:1px solid var(--line)}
+</style>
+<main class="wrap">
+  <section id="results" aria-live="polite"></section>
+  <div id="clearRow" hidden><button class="clear" id="clear" type="button">清除結果</button></div>
+</main>
+
+<style>
+.rules{padding:30px 0}
+.rules h2{font-size:clamp(24px,3vw,32px);margin-bottom:6px}
+.rules>p{color:var(--soft);margin:0 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.rule{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.rule b{display:block}
+.rule code{display:block;margin-top:6px;font:14px/1.5 "Red Hat Text","Noto Sans TC",sans-serif;color:var(--soft);overflow-wrap:anywhere}
+.rule code em{font-style:normal;color:var(--acc);font-weight:600}
+.limits{background:var(--panel);border-left:5px solid var(--acc);border-radius:12px;padding:16px 20px;margin-top:22px}
+.limits h3{margin:0 0 6px;font-size:18px}
+.limits ul{margin:0;padding-left:20px}
+footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
+</style>
+<section class="rules wrap">
+  <h2>會遮哪些個資</h2>
+  <p>規則跟 Excel 巨集版（PII_Mask v4）相同。Excel 會依欄位標題判斷「姓名、電話、Email、地址、帳號、身分證」欄，其他欄位當一般文字檢查。</p>
+  <div class="grid" id="ruleGrid"></div>
+  <div class="limits">
+    <h3>使用前請知道</h3>
+    <ul>
+      <li>工具只能遮掉「有規則可循」的個資，沒辦法保證 100%，跑完請看檢查清單、抽查幾筆。</li>
+      <li>Excel：去敏後的檔案會另存成 .xlsx，<b>原本的顏色、框線、公式格式不會保留</b>（要保留格式請用 Excel 巨集版）。.xlsm 的巨集也不會帶過去。</li>
+      <li>Word：只支援 .docx（舊的 .doc 請先另存成 .docx）。被改短的段落（例如地址）會變成同一種字型樣式；有疑慮的段落標黃底。</li>
+      <li>PDF：個資蓋黑框後整頁轉成圖片，所以輸出檔的文字不能再選取、搜尋。掃描檔（整頁是圖片）認不出字，會列在檢查清單。</li>
+      <li>Word、PDF 沒有「姓名欄」，姓名要有「姓名：」「收件人：」這類標籤才會被遮。</li>
+    </ul>
+  </div>
+</section>
+<footer class="wrap">個資去敏工具 網頁版 v1（2026/12）・需要連上網路載入程式庫，檔案內容不會離開這台電腦。</footer>
+
+<script>
+// ================================================================
+//  個資去敏規則（網頁版）— 與 Excel 巨集 PII_Mask v4 同一套規則
+// ================================================================
+(function (root) {
+  const MASK_NAME = "O", MO = "*";
+  const EMAIL_MASK_LEN = 3, ACCOUNT_MASK_LEN = 5, SHOPEE_MASK_LEN = 3;
+  const NOT_ACCOUNT_WORDS = ["HTTP", "HTTPS", "MAILTO", "NOTE", "MUJI", "EMAIL", "LINE"];
+
+  // 欄位標題關鍵字
+  const KW = {
+    staff: "值機|人員|專員|客服|同仁|處理人|建單人|承辦|經辦",
+    skip: "編號|代號|代碼|日期|時間|會員帳號|登入帳號|網路帳號|貨號|條碼|JAN|數量|金額|單價|價格",
+    email: "MAIL|信箱|電子郵件",
+    phone: "電話|手機|行動|TEL|PHONE|聯絡方式",
+    id: "身分證|身份證|居留證|證件",
+    address: "地址|住址|通訊處",
+    account: "帳號|帳戶|匯款帳",
+    name: "姓名|名字|聯絡人|收件人|寄件人|訂購人|戶名",
+  };
+  const SKIP_WORDS = "小計|合計|總計|共計|總和|平均|總數|累計".split("|");
+  const T = { SKIP: -1, TEXT: 0, NAME: 1, EMAIL: 2, ADDRESS: 3, ACCOUNT: 4, PHONE: 5, ID: 6 };
+  const TYPE_LABEL = { 1: "姓名", 2: "Email", 3: "地址", 4: "帳號", 5: "電話", 6: "身分證" };
+
+  const DIGITS = "0123456789０１２３４５６７８９";
+  const CNUM = "一二三四五六七八九十百";
+  const BANK_KW = "帳號|帳戶|匯款|銀行|戶頭|轉帳|郵局|ATM|局號".split("|");
+  const BD_KW = "生日|出生|DOB|BIRTHDAY".split("|");
+  const BD_SKIP = " 　:：是為(（=民國";
+  const PLATE_KW = ["車牌", "車號"];
+  // 網頁版另外加：「姓名：XXX」這類標籤後面的名字（Word、PDF 沒有姓名欄時用）
+  const NAME_LABELS = "客戶姓名|顧客姓名|姓名|收件人|寄件人|聯絡人|訂購人|申請人|代收人|戶名|客戶|顧客".split("|");
+
+  // ---------- 小工具 ----------
+  const chAt = (s, k) => (k < 0 || k >= s.length ? "" : s[k]);
+  const inSet = (ch, set) => ch.length === 1 && set.indexOf(ch) >= 0;
+  const isD = ch => inSet(ch, DIGITS);
+  const isAN = ch => /^[A-Za-z0-9]$/.test(ch);
+  const isAsciiDigit = ch => /^[0-9]$/.test(ch);
+  const hasChinese = s => { for (const c of s) if (c.charCodeAt(0) > 255) return true; return false; };
+  const hasDigit = s => /[0-9]/.test(s);
+  const isCJK = ch => /[\u3400-\u9fff]/.test(ch);
+  const hasAny = (s, list) => list.some(k => k && s.indexOf(k) >= 0);
+  const isSkipWord = s => { const t = s.replace(/[ 　]/g, "").trim(); return SKIP_WORDS.some(k => t.indexOf(k) >= 0); };
+  const toNarrow = s => s.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  const rep = (s, k, ch) => s.slice(0, k) + ch + s.slice(k + 1);
+
+  function colType(header) {
+    const h = String(header == null ? "" : header).trim().replace(/[ \n　]/g, "").toUpperCase();
+    if (!h) return T.TEXT;
+    const any = list => list.split("|").some(k => h.indexOf(k.toUpperCase()) >= 0);
+    if (any(KW.staff)) return T.TEXT;
+    if (any(KW.skip)) return T.SKIP;
+    if (any(KW.email)) return T.EMAIL;
+    if (any(KW.phone)) return T.PHONE;
+    if (any(KW.id)) return T.ID;
+    if (any(KW.address)) return T.ADDRESS;
+    if (h.indexOf("戶名") >= 0) return T.NAME;
+    if (any(KW.account)) return T.ACCOUNT;
+    if (any(KW.name)) return T.NAME;
+    return T.TEXT;
+  }
+
+  // ---------- 姓名 / 蝦皮帳號 ----------
+  function isAccountLike(t) {
+    if (t.length < 2) return false;
+    let letter = false;
+    for (const ch of t) {
+      if (!/^[A-Za-z0-9._-]$/.test(ch)) return false;
+      if (/[A-Za-z]/.test(ch)) letter = true;
+    }
+    return letter;
+  }
+  function maskShopee(t) {
+    return t.length <= SHOPEE_MASK_LEN ? MO.repeat(t.length) : t.slice(0, t.length - SHOPEE_MASK_LEN) + MO.repeat(SHOPEE_MASK_LEN);
+  }
+  const isOrderNo = t => /^T[GMS]\d{6}/i.test(t) || /^\d{6}/.test(t);
+
+  function maskOneName(tok) {
+    let t = tok.trim();
+    if (t.length <= 1) return tok;
+    if (t.indexOf("@") > 0 && !hasChinese(t)) return maskEmail(t);     // 姓名欄填的是 Email
+    if (!hasChinese(t)) return isAccountLike(t) ? maskShopee(t) : tok;
+    if (isSkipWord(t)) return tok;
+    if (/(先生|小姐|女士|太太)$/.test(t)) return tok;
+    t = t.replace(/[ 　]/g, "");
+    const n = t.length;
+    if (n === 2) return t[0] + MASK_NAME;
+    return t[0] + MASK_NAME.repeat(n - 2) + t[n - 1];
+  }
+  function maskName(s) {
+    let res = "", tok = "";
+    for (const ch of s) {
+      if ("、,，/;；&＆\n".indexOf(ch) >= 0) { res += maskOneName(tok) + ch; tok = ""; }
+      else tok += ch;
+    }
+    return res + maskOneName(tok);
+  }
+
+  // ---------- Email ----------
+  const isEmailChar = ch => /^[A-Za-z0-9._%+-]$/.test(ch);
+  function maskEmail(s) {
+    let p = s.indexOf("@");
+    while (p >= 0) {
+      let st = p;
+      while (st > 0 && isEmailChar(s[st - 1])) st--;
+      const L = p - st;
+      if (L > 0 && p < s.length - 1 && isEmailChar(s[p + 1])) {
+        if (L <= EMAIL_MASK_LEN) s = s.slice(0, st) + MO.repeat(L) + s.slice(p);
+        else s = s.slice(0, p - EMAIL_MASK_LEN) + MO.repeat(EMAIL_MASK_LEN) + s.slice(p);
+      }
+      p = s.indexOf("@", p + 1);
+    }
+    return s;
+  }
+
+  // ---------- 地址欄：只留到路名 ----------
+  function firstOf(s, list) {
+    let best = 0;
+    for (const k of list) { const p = s.indexOf(k); if (p >= 0) { const e = p + k.length; if (!best || e < best) best = e; } }
+    return best;
+  }
+  function maskAddressCol(s) {
+    const t = s.trim();
+    let pos = 0;
+    while (pos < t.length && /[0-9 \-　]/.test(t[pos])) pos++;
+    let k = firstOf(t.substr(pos, 4), ["縣", "市"]); if (k) pos += k;
+    k = firstOf(t.substr(pos, 4), ["區", "鄉", "鎮", "市"]); if (k) pos += k;
+    const distEnd = pos;
+    let best = -1, blen = 0;
+    for (const kw of ["大道", "路", "街"]) { const p = t.indexOf(kw, pos); if (p >= 0 && (best < 0 || p < best)) { best = p; blen = kw.length; } }
+    if (best < 0) return { text: distEnd > 0 ? t.slice(0, distEnd) : s, check: true };
+    let cut = best + blen, j = cut;
+    while (j < t.length && ("一二三四五六七八九十" + DIGITS).indexOf(t[j]) >= 0) j++;
+    if (j > cut && j < t.length && t[j] === "段") cut = j + 1;
+    return { text: t.slice(0, cut), check: false };
+  }
+
+  // 句子裡有沒有「XX路123號」這種門牌
+  function looksLikeAddress(s) {
+    let p = s.indexOf("號");
+    while (p >= 0) {
+      let j = p - 1, nd = 0;
+      while (j >= 0 && (DIGITS + "之-").indexOf(s[j]) >= 0) { if ("之-".indexOf(s[j]) < 0) nd++; j--; }
+      if (nd > 0 && j >= 0 && "路街段巷弄道".indexOf(s[j]) >= 0) return true;
+      p = s.indexOf("號", p + 1);
+    }
+    return false;
+  }
+
+  // ---------- 銀行帳號欄：最後 5 碼 ----------
+  function maskAccountCol(s) {
+    if (s.indexOf(MO) >= 0) return s;
+    let cnt = 0;
+    for (let i = s.length - 1; i >= 0 && cnt < ACCOUNT_MASK_LEN; i--) if (isAsciiDigit(s[i])) { s = rep(s, i, MO); cnt++; }
+    return s;
+  }
+
+  // ---------- 電話 ----------
+  function maskPhoneToken(tok, relaxed) {
+    const dg = tok.replace(/[^0-9]/g, ""), n = dg.length;
+    if (dg.startsWith("0800") || dg.startsWith("0809")) return tok;
+    let a, b;
+    if (n === 10 && dg.startsWith("09")) { a = 5; b = 7; }
+    else if (n === 12 && dg.startsWith("8869")) { a = 7; b = 9; }
+    else if ((n === 9 || n === 10) && dg[0] === "0") {
+      let area = 2;
+      if (dg.startsWith("0826") || dg.startsWith("0836")) area = 4;
+      else if (["037", "049", "082", "089"].includes(dg.slice(0, 3))) area = 3;
+      a = area + 1; b = n - 4;
+    } else if (relaxed && (n === 7 || n === 8)) { a = 1; b = n - 4; }
+    else return tok;
+    if (b < a) return tok;
+    let k = 0, out = "";
+    for (const ch of tok) {
+      if (isAsciiDigit(ch)) { k++; out += k >= a && k <= b ? MO : ch; } else out += ch;
+    }
+    return out;
+  }
+  function maskPhonesInText(s, relaxed) {
+    let i = 0;
+    while (i < s.length) {
+      const ch = s[i];
+      if (isAsciiDigit(ch) || ch === "(" || ch === "+") {
+        let j = i;
+        while (j < s.length && "0123456789-()+".indexOf(s[j]) >= 0) j++;
+        const tok = s.slice(i, j);
+        // 緊接在 * 旁邊的數字是已經遮過的（例如帳號），不再當電話
+        const prevOK = i === 0 || (!isAN(s[i - 1]) && s[i - 1] !== MO);
+        const nextOK = j >= s.length || (!isAN(s[j]) && s[j] !== MO);
+        if (prevOK && nextOK) { const nt = maskPhoneToken(tok, relaxed); if (nt !== tok) s = s.slice(0, i) + nt + s.slice(j); }
+        i = j;
+      } else i++;
+    }
+    return s;
+  }
+
+  // ---------- 身分證 ----------
+  function maskIdCol(s) {
+    const t = s.trim();
+    if (t.indexOf(MO) >= 0 || t.length < 4) return s;
+    return t.slice(0, 2) + MO.repeat(t.length - 3) + t.slice(-1);
+  }
+  function maskIdInText(s) {
+    for (let i = 0; i + 9 < s.length; i++) {
+      if (/[A-Za-z]/.test(s[i]) && /[1289]/.test(s[i + 1]) && /^[0-9]{8}$/.test(s.substr(i + 2, 8))) {
+        let ok = i === 0 || !isAN(s[i - 1]);
+        if (ok && i + 10 < s.length) ok = !isAN(s[i + 10]);
+        if (ok) s = s.slice(0, i + 2) + MO.repeat(7) + s.slice(i + 9);
+      }
+    }
+    return s;
+  }
+
+  // ---------- 每行開頭的「帳號:」 ----------
+  function maskLeadingAccounts(s) {
+    if (s.length < 4) return s;
+    return s.split("\n").map((ln, i) => {
+      let p = -1;
+      for (let k = 0; k < ln.length; k++) {
+        if (":： 　\r".indexOf(ln[k]) >= 0) { p = k; break; }
+        if (k >= 40) break;
+      }
+      if (p <= 0) return ln;
+      const tok = ln.slice(0, p), ch = ln[p];
+      let ok = false;
+      if (isAccountLike(tok) && tok.length >= 4 && !isOrderNo(tok)) {
+        if (ch === ":" || ch === "：") ok = NOT_ACCOUNT_WORDS.indexOf(tok.toUpperCase()) < 0;
+        else if (i === 0) ok = /[0-9._]/.test(tok);
+      }
+      return ok ? maskShopee(tok) + ln.slice(p) : ln;
+    }).join("\n");
+  }
+
+  // ---------- v4：句子裡的地址 ----------
+  function maskAddressInText(s) {
+    let p = s.lastIndexOf("號");
+    while (p >= 0) {
+      let j = p - 1, nd = 0, st = -1;
+      while (j >= 0 && (isD(s[j]) || s[j] === "之" || s[j] === "-")) { if (isD(s[j])) nd++; j--; }
+      if (nd > 0) {
+        let lane = false;
+        while (j >= 0 && inSet(s[j], "巷弄鄰")) {
+          let k = j - 1, n2 = 0;
+          while (k >= 0 && (isD(s[k]) || inSet(s[k], CNUM + "之-"))) { n2++; k--; }
+          if (!n2) break;
+          lane = true; j = k;
+        }
+        if (j >= 0 && inSet(s[j], "路街道段里村")) st = j + 1;
+        else if (lane) st = j + 1;
+      }
+      if (st >= 0) {
+        let e = p + 1;
+        for (let it = 0; it < 3; it++) {
+          let k = e;
+          if (inSet(chAt(s, k), "之-")) k++;
+          let n3 = 0;
+          while (k < s.length && isD(s[k])) { k++; n3++; }
+          if (!n3) break;
+          if (inSet(chAt(s, k), "樓Ff室")) k++;
+          else if (!inSet(chAt(s, e), "之-")) break;
+          e = k;
+        }
+        s = s.slice(0, st) + "***" + s.slice(e);
+        p = st > 0 ? s.lastIndexOf("號", st - 1) : -1;
+      } else p = p > 0 ? s.lastIndexOf("號", p - 1) : -1;
+    }
+    return s;
+  }
+
+  // ---------- v4：句子裡的銀行帳號 ----------
+  function maskBankInText(s) {
+    let i = 0;
+    while (i < s.length) {
+      if (isAsciiDigit(s[i]) && !isAN(chAt(s, i - 1))) {
+        let j = i;
+        while (j < s.length && (isAsciiDigit(s[j]) || s[j] === "-")) j++;
+        while (j > i && s[j - 1] === "-") j--;
+        const tok = s.slice(i, j), d = tok.replace(/-/g, "").length, nx = chAt(s, j);
+        const ctx = s.slice(Math.max(0, i - 12), i).toUpperCase(), ctx30 = s.slice(Math.max(0, i - 30), i);
+        if (d >= 10 && d <= 16 && !isAN(nx) && nx !== MO && hasAny(ctx, BANK_KW) && ctx30.indexOf("公司") < 0) {
+          let cnt = 0;
+          for (let k = j - 1; k >= i && cnt < ACCOUNT_MASK_LEN; k--) if (isAsciiDigit(s[k])) { s = rep(s, k, MO); cnt++; }
+        }
+        i = j > i ? j : i + 1;
+      } else i++;
+    }
+    return s;
+  }
+
+  // ---------- v4：生日 ----------
+  function maskBirthdayInText(s) {
+    for (const kw of BD_KW) {
+      let u = s.toUpperCase(), p = u.indexOf(kw);
+      while (p >= 0) {
+        let k = p + kw.length, skip = 0;
+        while (k < s.length && skip < 4 && inSet(s[k], BD_SKIP)) { k++; skip++; }
+        if (isD(chAt(s, k))) {
+          let e = k;
+          while (e < s.length && e - k < 12 && (isD(s[e]) || inSet(s[e], "/-.年月日"))) e++;
+          if (chAt(s, e) !== MO) {
+            const span = s.slice(k, e);
+            const runs = span.match(new RegExp("[" + DIGITS + "]+", "g")) || [];
+            const keepFirst = runs.length >= 3;
+            const yearOnly = runs.length === 1 && runs[0].length === 4 && /^(19|20)/.test(toNarrow(runs[0]));
+            const eight = runs.length === 1 && runs[0].length === 8;
+            let out = "", idx = 0, pos = 0, prev = false;
+            for (const c of span) {
+              if (isD(c)) {
+                if (!prev) { idx++; pos = 0; }
+                pos++;
+                if (yearOnly) out += c;
+                else if (eight) out += pos <= 4 ? c : MO;
+                else if (keepFirst && idx === 1) out += c;
+                else out += MO;
+                prev = true;
+              } else { out += c; prev = false; }
+            }
+            s = s.slice(0, k) + out + s.slice(e);
+            u = s.toUpperCase();
+          }
+        }
+        p = u.indexOf(kw, p + kw.length);
+      }
+    }
+    return s;
+  }
+
+  // ---------- v4：車牌 ----------
+  function maskPlateInText(s) {
+    let i = 0;
+    while (i < s.length) {
+      if (isAN(s[i]) && !isAN(chAt(s, i - 1))) {
+        let j = i;
+        while (j < s.length && j - i < 10 && (isAN(s[j]) || s[j] === "-")) j++;
+        const tok = s.slice(i, j);
+        let ok = false;
+        const parts = tok.split("-");
+        if (parts.length === 2 && !isAN(chAt(s, j))) {
+          const [a, b] = parts;
+          if (/^[A-Za-z]{3}$/.test(a) && /^[0-9]{4}$/.test(b)) ok = true;
+          else {
+            const ctx = s.slice(Math.max(0, i - 8), i);
+            if (hasAny(ctx, PLATE_KW) && a.length >= 2 && a.length <= 4 && b.length >= 2 && b.length <= 4 &&
+                /[A-Za-z]/.test(tok) && /[0-9]/.test(tok)) ok = true;
+          }
+        }
+        if (ok) {
+          const total = tok.length - 1;
+          let idx = 0;
+          for (let k = i; k < j; k++) if (s[k] !== "-") { idx++; if (idx > 2 && idx <= total - 2) s = rep(s, k, MO); }
+        }
+        i = Math.max(j, i + 1);
+      } else i++;
+    }
+    return s;
+  }
+
+  // ---------- v4：LINE ID ----------
+  function maskLineInText(s) {
+    let u = s.toUpperCase(), p = u.indexOf("LINE");
+    while (p >= 0) {
+      const okb = !/[A-Za-z]/.test(chAt(s, p - 1)) && !/[A-Za-z]/.test(chAt(s, p + 4));
+      if (okb) {
+        let k = p + 4;
+        while (inSet(chAt(s, k), " 　")) k++;
+        if (u.substr(k, 2) === "ID") k += 2;
+        while (inSet(chAt(s, k), " 　:：")) k++;
+        if (chAt(s, k) === "@") k++;
+        const t0 = k;
+        while (k < s.length && k - t0 < 30 && /^[A-Za-z0-9._-]$/.test(s[k])) k++;
+        let tok = s.slice(t0, k);
+        if (chAt(s, k) === MO) tok = "";
+        if (tok.length >= 4 || (tok.length >= 3 && /[0-9]/.test(tok))) {
+          const m = tok.length > 3 ? tok.slice(0, -3) + "***" : "***";
+          s = s.slice(0, t0) + m + s.slice(t0 + tok.length);
+          u = s.toUpperCase();
+        }
+      }
+      p = u.indexOf("LINE", p + 4);
+    }
+    return s;
+  }
+
+  // ---------- 網頁版：「姓名：陳小明」這類標籤後面的中文名字 ----------
+  function maskLabeledNames(s) {
+    for (const lb of NAME_LABELS) {
+      let p = s.indexOf(lb);
+      while (p >= 0) {
+        let k = p + lb.length;
+        const needColon = !(lb === "姓名" || lb.endsWith("姓名"));
+        let colon = false;
+        while (inSet(chAt(s, k), " 　")) k++;
+        if (inSet(chAt(s, k), ":：")) { colon = true; k++; }
+        while (inSet(chAt(s, k), " 　")) k++;
+        if (colon || !needColon) {
+          let e = k;
+          while (e < s.length && isCJK(s[e]) && e - k < 5) e++;
+          let n = e - k;
+          if (n >= 2) {
+            if (n === 5) n = 3; else if (n > 4) n = 3;
+            const nm = s.substr(k, n), m = maskOneName(nm);
+            if (m !== nm) s = s.slice(0, k) + m + s.slice(k + n);
+          }
+        }
+        p = s.indexOf(lb, p + lb.length);
+      }
+    }
+    return s;
+  }
+
+  // 網頁版另外加：「蝦皮帳號 jongjuan」「帳號：abc123」這類標籤後面的英數帳號，後 3 碼改 ***
+  const ACCOUNT_LABELS = ["蝦皮帳號", "蝦皮ID", "賣場帳號", "會員帳號", "帳號"];
+  function maskLabeledAccounts(s) {
+    for (const lb of ACCOUNT_LABELS) {
+      let p = s.indexOf(lb);
+      while (p >= 0) {
+        let k = p + lb.length;
+        while (inSet(chAt(s, k), " 　:：")) k++;
+        let e = k;
+        while (e < s.length && /^[A-Za-z0-9._-]$/.test(s[e]) && e - k < 40) e++;
+        const tok = s.slice(k, e);
+        if (tok.length >= 4 && isAccountLike(tok) && !isOrderNo(tok) && chAt(s, e) !== MO && chAt(s, e) !== "@")
+          s = s.slice(0, k) + maskShopee(tok) + s.slice(e);
+        p = s.indexOf(lb, p + lb.length);
+      }
+    }
+    return s;
+  }
+
+  // ---------- 一段文字（問題描述、備註、Word 段落、PDF 行）----------
+  // pairs：同一列的「原始 → 遮過」姓名、地址、帳號
+  function maskFreeText(s, pairs, opts) {
+    if (typeof s !== "string" || s.length < 2) return { text: s, check: false };
+    let ns = s;
+    for (const [a, b] of pairs || []) ns = ns.split(a).join(b);
+    ns = maskLeadingAccounts(ns);
+    if (opts && opts.labels) ns = maskLabeledNames(ns);
+    ns = maskLabeledAccounts(ns);
+    if (ns.indexOf("@") >= 0) ns = maskEmail(ns);
+    if (hasDigit(ns)) {
+      ns = maskBankInText(ns);
+      ns = maskPhonesInText(ns, false);
+      ns = maskIdInText(ns);
+      ns = maskBirthdayInText(ns);
+      ns = maskPlateInText(ns);
+      ns = maskAddressInText(ns);
+    }
+    if (ns.toUpperCase().indexOf("LINE") >= 0) ns = maskLineInText(ns);
+    return { text: ns, check: looksLikeAddress(ns) };
+  }
+
+  // ---------- 個資欄位的一格 ----------
+  // 回傳 { text, check, changed }
+  function maskTyped(value, type) {
+    if (value == null || value === "") return { text: value, check: false, changed: false };
+    let s;
+    if (typeof value === "number" && (type === T.ACCOUNT || type === T.PHONE || type === T.ID)) {
+      s = BigInt(Math.round(value)).toString();
+      if (type === T.PHONE && s.length === 9 && s[0] === "9") s = "0" + s;
+    } else s = String(value);
+    if (!s.trim() || isSkipWord(s)) return { text: value, check: false, changed: false };
+    let ns = s, check = false;
+    switch (type) {
+      case T.NAME: ns = maskName(s); break;
+      case T.EMAIL: ns = maskEmail(s); break;
+      case T.ADDRESS: { const r = maskAddressCol(s); ns = r.text; check = r.check; break; }
+      case T.ACCOUNT: ns = maskAccountCol(s); break;
+      case T.PHONE:
+        ns = maskPhonesInText(s, true);
+        if (ns === s && s.indexOf(MO) < 0 && hasDigit(s)) check = true;
+        break;
+      case T.ID: ns = maskIdCol(s); break;
+    }
+    const changed = ns !== String(value);
+    return { text: changed ? ns : value, check, changed };
+  }
+
+  // 記下這一列「原始 → 遮過」
+  function pairsFrom(orig, type) {
+    const out = [];
+    if (orig == null) return out;
+    orig = String(orig);
+    if (type === T.ADDRESS) {
+      const t = orig.trim();
+      if (t.length >= 6) { const m = maskAddressCol(t).text; if (m !== t) out.push([t, m]); }
+    } else if (type === T.NAME) {
+      for (let tk of orig.split(/[、,，/;；&＆\n]/)) {
+        tk = tk.trim();
+        if (tk.length >= 2 && (hasChinese(tk) || tk.length >= 4)) { const m = maskOneName(tk); if (m !== tk) out.push([tk, m]); }
+      }
+    }
+    return out;
+  }
+
+  // ---------- 去敏後檢查：可能漏網的個資 ----------
+  function hasDigitRun(s, minL, maxL, prefix) {
+    const re = /[0-9]+/g; let m;
+    while ((m = re.exec(s))) {
+      const L = m[0].length, i = m.index, j = i + L;
+      if (L >= minL && L <= maxL && chAt(s, j) !== MO && chAt(s, i - 1) !== MO && (!prefix || m[0].startsWith(prefix))) return true;
+    }
+    return false;
+  }
+  function hasLooseAccount(s) {
+    const re = /[A-Za-z0-9._-]+/g; let m;
+    while ((m = re.exec(s))) {
+      const tok = m[0], pv = chAt(s, m.index - 1), nx = chAt(s, m.index + tok.length);
+      if (tok.length >= 6 && /[a-z]/.test(tok) && /[0-9]/.test(tok) && nx !== "@" && pv !== "@" && nx !== MO &&
+          pv !== "/" && pv !== ":" && !isOrderNo(tok) && tok.toLowerCase().indexOf("http") < 0 && tok.indexOf(".") < 0) return true;
+    }
+    return false;
+  }
+  function residualReasons(s) {
+    if (typeof s !== "string" || s.length < 4) return "";
+    const r = [];
+    for (let p = s.indexOf("@"); p >= 0; p = s.indexOf("@", p + 1))
+      if (isEmailChar(chAt(s, p - 1)) && isEmailChar(chAt(s, p + 1))) { r.push("Email"); break; }
+    const t = toNarrow(s).replace(/[ \-　]/g, "");
+    if (hasDigitRun(t, 10, 10, "09")) r.push("手機");
+    if (hasDigitRun(t, 14, 16, "")) r.push("長數字(帳號?)");
+    if (maskIdInText(s) !== s) r.push("身分證");
+    if (looksLikeAddress(s)) r.push("地址");
+    if (hasLooseAccount(s)) r.push("英數帳號?");
+    return r.join("、");
+  }
+
+  const api = { T, TYPE_LABEL, colType, maskOneName, maskName, maskEmail, maskAddressCol, maskAccountCol,
+    maskPhonesInText, maskIdCol, maskIdInText, maskLeadingAccounts, maskAddressInText, maskBankInText,
+    maskBirthdayInText, maskPlateInText, maskLineInText, maskLabeledNames, maskLabeledAccounts, maskFreeText, maskTyped,
+    pairsFrom, residualReasons, looksLikeAddress, isSkipWord };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  root.PII = api;
+})(typeof globalThis !== "undefined" ? globalThis : this);
+
+</script>
+<script>
+// ================================================================
+//  檔案處理：Excel / Word / PDF
+//  （需要 rules.js；Excel 用 SheetJS、Word 用 JSZip、PDF 用 pdf.js + jsPDF）
+// ================================================================
+(function (root) {
+  const P = root.PII || (typeof require !== "undefined" ? require("./rules.js") : null);
+  const T = P.T;
+  const CHECK_SHEET = "去敏檢查清單";
+  const clip = s => String(s).replace(/\s*\n\s*/g, " ").slice(0, 80);
+
+  // ---------------- Excel ----------------
+  // 傳入 SheetJS 的 workbook，直接修改，回傳 { checklist, report }
+  function processWorkbook(wb, XLSX) {
+    const checklist = [], report = [];
+    for (const name of wb.SheetNames) {
+      if (name === CHECK_SHEET) continue;
+      const ws = wb.Sheets[name];
+      if (!ws || !ws["!ref"]) continue;
+      const rg = XLSX.utils.decode_range(ws["!ref"]);
+      const addr = (r, c) => XLSX.utils.encode_cell({ r, c });
+      const text = (r, c) => { const cl = ws[addr(r, c)]; return cl && cl.v != null && cl.t !== "e" ? String(cl.v) : ""; };
+
+      // 找標題列：前 10 列裡第一個出現個資欄位關鍵字的列
+      let hdr = -1;
+      for (let r = rg.s.r; r <= Math.min(rg.e.r, rg.s.r + 9) && hdr < 0; r++)
+        for (let c = rg.s.c; c <= rg.e.c; c++) if (P.colType(text(r, c)) > 0) { hdr = r; break; }
+
+      const types = {};
+      for (let c = rg.s.c; c <= rg.e.c; c++) types[c] = hdr >= 0 ? P.colType(text(hdr, c)) : T.TEXT;
+      const cnt = {}, chk = {};
+      let txtDone = 0;
+
+      for (let r = (hdr >= 0 ? hdr + 1 : rg.s.r); r <= rg.e.r; r++) {
+        const pairs = [], flagged = {};
+        // 第 1 輪：個資欄位
+        for (let c = rg.s.c; c <= rg.e.c; c++) {
+          const ty = types[c];
+          if (ty <= 0) continue;
+          const a = addr(r, c), cl = ws[a];
+          if (!cl || cl.f || cl.v == null || cl.t === "d" || cl.t === "b" || cl.t === "e") continue;
+          const res = P.maskTyped(cl.v, ty);
+          if (res.changed) { ws[a] = { t: "s", v: res.text }; cnt[c] = (cnt[c] || 0) + 1; pairs.push(...P.pairsFrom(cl.v, ty)); }
+          if (res.check) { chk[c] = (chk[c] || 0) + 1; flagged[c] = ty === T.ADDRESS ? "地址找不到路名" : "電話格式特殊"; }
+        }
+        // 第 2 輪：文字欄位
+        for (let c = rg.s.c; c <= rg.e.c; c++) {
+          if (types[c] !== T.TEXT) continue;
+          const a = addr(r, c), cl = ws[a];
+          if (!cl || cl.f || cl.t !== "s" || typeof cl.v !== "string") continue;
+          const res = P.maskFreeText(cl.v, pairs);
+          if (res.text !== cl.v) { ws[a] = { t: "s", v: res.text }; txtDone++; }
+        }
+        // 第 3 輪：檢查有沒有漏網的
+        for (let c = rg.s.c; c <= rg.e.c; c++) {
+          if (types[c] === T.SKIP) continue;
+          const a = addr(r, c), cl = ws[a];
+          const v = cl && typeof cl.v === "string" && !cl.f ? cl.v : "";
+          const why = [flagged[c], P.residualReasons(v)].filter(Boolean).join("、");
+          if (why) checklist.push({ sheet: name, addr: a, why, text: clip(v) });
+        }
+      }
+
+      const cols = Object.keys(types).filter(c => types[c] > 0).map(c => {
+        const h = text(hdr, +c);
+        return `${XLSX.utils.encode_col(+c)}欄「${h}」→ ${P.TYPE_LABEL[types[c]]} ${cnt[c] || 0} 筆` + (chk[c] ? `（${chk[c]} 筆待確認）` : "");
+      });
+      if (txtDone) cols.push(`文字欄位 → 處理 ${txtDone} 格`);
+      report.push({ sheet: name, header: hdr >= 0 ? hdr + 1 : null, lines: cols });
+    }
+    return { checklist, report };
+  }
+
+  // 把檢查清單加成一個新分頁（儲存格位址可以點）
+  function addChecklistSheet(wb, XLSX, checklist) {
+    const rows = [["工作表", "儲存格", "可能還有的個資", "內容（前 80 字）"]];
+    if (!checklist.length) rows.push(["沒有發現疑似漏網的個資。仍建議抽查幾筆。"]);
+    for (const it of checklist) rows.push([it.sheet, it.addr, it.why, it.text]);
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    checklist.forEach((it, i) => {
+      const cl = ws[XLSX.utils.encode_cell({ r: i + 1, c: 1 })];
+      if (cl) cl.l = { Target: `#'${it.sheet.replace(/'/g, "''")}'!${it.addr}`, Tooltip: "跳到這一格" };
+    });
+    ws["!cols"] = [{ wch: 16 }, { wch: 10 }, { wch: 22 }, { wch: 80 }];
+    if (wb.SheetNames.includes(CHECK_SHEET)) { wb.Sheets[CHECK_SHEET] = ws; }
+    else XLSX.utils.book_append_sheet(wb, ws, CHECK_SHEET);
+  }
+
+  // ---------------- Word (.docx) ----------------
+  const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  const XMLNS = "http://www.w3.org/XML/1998/namespace";
+  const AFTER_HIGHLIGHT = ["u", "effect", "bdr", "shd", "fitText", "vertAlign", "rtl", "cs", "em", "lang", "eastAsianLayout", "specVanish", "oMath"];
+  const PART_LABEL = p => /document/.test(p) ? "內文" : /header/.test(p) ? "頁首" : /footer/.test(p) ? "頁尾" :
+    /footnotes/.test(p) ? "註腳" : /endnotes/.test(p) ? "章節附註" : "註解";
+
+  const els = (node, local) => Array.from(node.getElementsByTagNameNS(W, local));
+  const kids = (node, local) => Array.from(node.childNodes).filter(n => n.nodeType === 1 && n.namespaceURI === W && n.localName === local);
+  function closest(node, local) {
+    for (let n = node.parentNode; n; n = n.parentNode) if (n.nodeType === 1 && n.namespaceURI === W && n.localName === local) return n;
+    return null;
+  }
+  const textNodes = p => els(p, "t").filter(t => closest(t, "p") === p);
+  const paraText = p => textNodes(p).map(t => t.textContent).join("");
+
+  function writePara(p, masked) {
+    const ts = textNodes(p);
+    if (!ts.length) return;
+    const orig = ts.map(t => t.textContent).join("");
+    if (orig === masked) return;
+    if (orig.length === masked.length) {
+      let pos = 0;
+      for (const t of ts) { const L = t.textContent.length; t.textContent = masked.substr(pos, L); pos += L; }
+    } else {
+      ts[0].textContent = masked;
+      for (const t of ts.slice(1)) t.textContent = "";
+    }
+    for (const t of ts) t.setAttributeNS(XMLNS, "xml:space", "preserve");
+  }
+
+  function highlightPara(p, doc) {
+    for (const r of els(p, "r").filter(r => closest(r, "p") === p && els(r, "t").length)) {
+      let rPr = kids(r, "rPr")[0];
+      if (!rPr) { rPr = doc.createElementNS(W, "w:rPr"); r.insertBefore(rPr, r.firstChild); }
+      for (const h of kids(rPr, "highlight")) rPr.removeChild(h);
+      const hl = doc.createElementNS(W, "w:highlight");
+      hl.setAttributeNS(W, "w:val", "yellow");
+      const before = Array.from(rPr.childNodes).find(n => n.nodeType === 1 && AFTER_HIGHLIGHT.includes(n.localName));
+      rPr.insertBefore(hl, before || null);
+    }
+  }
+
+  async function processDocx(data, JSZip, Parser, Serializer) {
+    const zip = await JSZip.loadAsync(data);
+    const checklist = [], report = [];
+    const parts = Object.keys(zip.files).filter(f => /^word\/(document|header\d*|footer\d*|footnotes|endnotes|comments)\.xml$/.test(f)).sort();
+    let nPara = 0, nTable = 0;
+
+    for (const part of parts) {
+      const xml = await zip.file(part).async("string");
+      const doc = new Parser().parseFromString(xml, "application/xml");
+      const done = new Set();
+      const label = PART_LABEL(part);
+      let changed = false;
+
+      const handle = (p, masked, check, where) => {
+        const before = paraText(p);
+        if (masked !== before) { writePara(p, masked); changed = true; nPara++; }
+        done.add(p);
+        const why = [check ? "地址待確認" : "", P.residualReasons(masked)].filter(Boolean).join("、");
+        if (why) { highlightPara(p, doc); changed = true; checklist.push({ sheet: label, addr: where, why, text: clip(masked) }); }
+      };
+
+      // 表格：第一列是標題時，照欄位類型處理
+      els(doc, "tbl").forEach((tbl, ti) => {
+        const rows = kids(tbl, "tr");
+        if (rows.length < 2) return;
+        const cellsOf = tr => {
+          const out = []; let col = 0;
+          for (const tc of kids(tr, "tc")) {
+            const span = kids(tc, "tcPr")[0];
+            const gs = span ? kids(span, "gridSpan")[0] : null;
+            out.push({ tc, col });
+            col += gs ? (parseInt(gs.getAttributeNS(W, "val") || gs.getAttribute("w:val"), 10) || 1) : 1;
+          }
+          return out;
+        };
+        const types = {};
+        for (const { tc, col } of cellsOf(rows[0])) types[col] = P.colType(kids(tc, "p").map(paraText).join(""));
+        if (!Object.values(types).some(t => t > 0)) return;
+        nTable++;
+        rows[0] && kids(rows[0], "tc").forEach(tc => kids(tc, "p").forEach(p => done.add(p)));
+        rows.slice(1).forEach((tr, ri) => {
+          const pairs = [], cells = cellsOf(tr);
+          for (const { tc, col } of cells) {
+            const ty = types[col] || 0;
+            if (ty <= 0) continue;
+            for (const p of kids(tc, "p")) {
+              const s = paraText(p);
+              const res = P.maskTyped(s, ty);
+              pairs.push(...P.pairsFrom(s, ty));
+              handle(p, res.changed ? res.text : s, res.check, `表格${ti + 1} 第${ri + 2}列`);
+            }
+          }
+          for (const { tc, col } of cells) {
+            const ty = types[col] || 0;
+            if (ty === T.SKIP) { kids(tc, "p").forEach(p => done.add(p)); continue; }
+            if (ty !== T.TEXT) continue;
+            for (const p of kids(tc, "p")) {
+              const res = P.maskFreeText(paraText(p), pairs, { labels: true });
+              handle(p, res.text, res.check, `表格${ti + 1} 第${ri + 2}列`);
+            }
+          }
+        });
+      });
+
+      // 其他段落：當一般文字
+      els(doc, "p").forEach((p, i) => {
+        if (done.has(p)) return;
+        const s = paraText(p);
+        if (s.length < 2) return;
+        const res = P.maskFreeText(s, [], { labels: true });
+        handle(p, res.text, res.check, `第 ${i + 1} 段`);
+      });
+
+      if (changed) {
+        let out = new Serializer().serializeToString(doc).replace(/^<\?xml[^>]*\?>\s*/, "");
+        zip.file(part, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' + out);
+      }
+    }
+
+    // 清掉檔案屬性裡的作者
+    const core = zip.file("docProps/core.xml");
+    if (core) {
+      let x = await core.async("string");
+      x = x.replace(/(<dc:creator>)[\s\S]*?(<\/dc:creator>)/, "$1$2").replace(/(<cp:lastModifiedBy>)[\s\S]*?(<\/cp:lastModifiedBy>)/, "$1$2");
+      zip.file("docProps/core.xml", x);
+    }
+
+    report.push({ sheet: "Word", header: null, lines: [`處理 ${nPara} 個段落` + (nTable ? `（含 ${nTable} 個有標題的表格）` : ""), "檔案屬性裡的作者已清除"] });
+    const bytes = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+    return { bytes, checklist, report };
+  }
+
+  // ---------------- PDF ----------------
+  // 每一頁：找出個資位置 → 蓋黑框 → 整頁轉成圖片（底下的文字一起去掉）
+  async function processPdf(data, pdfjsLib, jsPDFCtor, onProgress) {
+    const pdf = await pdfjsLib.getDocument({ data }).promise;
+    const checklist = [], report = [];
+    let out = null, nBox = 0, nScan = 0;
+    const SCALE = 2;
+
+    for (let pn = 1; pn <= pdf.numPages; pn++) {
+      onProgress && onProgress(pn, pdf.numPages);
+      const page = await pdf.getPage(pn);
+      const vp1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: SCALE });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.ceil(vp.width); canvas.height = Math.ceil(vp.height);
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+      const tc = await page.getTextContent();
+      const items = tc.items.filter(it => typeof it.str === "string" && it.str.length && it.transform);
+      if (!items.some(it => it.str.trim())) {
+        nScan++;
+        checklist.push({ sheet: "PDF", addr: `第 ${pn} 頁`, why: "這頁沒有文字（可能是掃描檔），無法自動去敏", text: "" });
+      }
+
+      // 依高度分行，同一行依左右排
+      const fs = it => Math.hypot(it.transform[2], it.transform[3]) || it.height || 10;
+      items.sort((a, b) => (b.transform[5] - a.transform[5]) || (a.transform[4] - b.transform[4]));
+      const lines = [];
+      for (const it of items) {
+        const y = it.transform[5];
+        const ln = lines.find(l => Math.abs(l.y - y) < fs(it) * 0.5);
+        if (ln) ln.items.push(it); else lines.push({ y, items: [it] });
+      }
+
+      for (const ln of lines) {
+        ln.items.sort((a, b) => a.transform[4] - b.transform[4]);
+        let str = "";
+        const map = [];
+        let prev = null;
+        for (const it of ln.items) {
+          if (prev) {
+            const gap = it.transform[4] - (prev.transform[4] + prev.width);
+            if (gap > fs(it) * 0.25) { str += " "; map.push(null); }
+          }
+          for (let k = 0; k < it.str.length; k++) {
+            // PDF 字型常把「生、日、戶」存成部首字或相容字，轉回標準字才比對得到
+            const c = it.str[k], n = c.normalize("NFKC");
+            str += n.length === 1 ? n : c; map.push({ it, k });
+          }
+          prev = it;
+        }
+        const masked = P.maskFreeText(str, [], { labels: true }).text;
+
+        // 找出被改到的字
+        const changedIdx = [];
+        if (masked.length === str.length) { for (let i = 0; i < str.length; i++) if (str[i] !== masked[i]) changedIdx.push(i); }
+        else {
+          let a = 0, b = 0;
+          while (a < str.length && a < masked.length && str[a] === masked[a]) a++;
+          while (b < str.length - a && b < masked.length - a && str[str.length - 1 - b] === masked[masked.length - 1 - b]) b++;
+          for (let i = a; i < str.length - b; i++) changedIdx.push(i);
+        }
+        // 同一個文字片段裡連續的字合成一個框
+        const boxes = [];
+        for (const i of changedIdx) {
+          const m = map[i];
+          if (!m) continue;
+          const last = boxes[boxes.length - 1];
+          if (last && last.it === m.it && last.k1 === m.k - 1) last.k1 = m.k;
+          else boxes.push({ it: m.it, k0: m.k, k1: m.k });
+        }
+        ctx.fillStyle = "#000";
+        for (const bx of boxes) {
+          const it = bx.it, L = it.str.length, h = fs(it);
+          const x0 = it.transform[4] + it.width * (bx.k0 / L), x1 = it.transform[4] + it.width * ((bx.k1 + 1) / L);
+          const y0 = it.transform[5] - h * 0.25, y1 = it.transform[5] + h * 0.95;
+          const [ax, ay, bx2, by] = vp.convertToViewportRectangle([x0, y0, x1, y1]);
+          ctx.fillRect(Math.min(ax, bx2) - 2, Math.min(ay, by) - 2, Math.abs(bx2 - ax) + 4, Math.abs(by - ay) + 4);
+          nBox++;
+        }
+        const why = P.residualReasons(masked);
+        if (why) checklist.push({ sheet: "PDF", addr: `第 ${pn} 頁`, why, text: clip(masked) });
+      }
+
+      const w = vp1.width, h = vp1.height, orient = w > h ? "l" : "p";
+      if (!out) out = new jsPDFCtor({ orientation: orient, unit: "pt", format: [w, h], compress: true });
+      else out.addPage([w, h], orient);
+      out.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, w, h);
+      canvas.width = canvas.height = 0;
+    }
+    report.push({ sheet: "PDF", header: null, lines: [`共 ${pdf.numPages} 頁，蓋了 ${nBox} 個黑框`, nScan ? `${nScan} 頁沒有文字（可能是掃描檔）` : "每一頁都已轉成圖片，原本的文字不會留在檔案裡"] });
+    return { bytes: new Uint8Array(out.output("arraybuffer")), checklist, report };
+  }
+
+  const api = { processWorkbook, addChecklistSheet, processDocx, processPdf, CHECK_SHEET };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  root.PIIFiles = api;
+})(typeof globalThis !== "undefined" ? globalThis : this);
+
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+const PDF_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// 規則說明卡片
+const RULES = [
+  ["姓名（中文）", "保留頭尾，中間改 O", "陳小娟 → <em>陳O娟</em>、歐陽小明 → <em>歐OO明</em>"],
+  ["蝦皮帳號", "最後 3 碼改 ***", "jongjuan → <em>jongj***</em>"],
+  ["手機／市話", "遮中間", "0912-345-678 → <em>0912-***-678</em>"],
+  ["Email", "@ 前面 3 碼改 ***", "tina123@gmail.com → <em>tina***@gmail.com</em>"],
+  ["地址", "只留到路名，門牌改 ***", "文化路一段100號5樓 → <em>文化路一段***</em>"],
+  ["銀行帳號", "遮最後 5 碼", "退款帳號 822-1234-5678-9012 → <em>822-1234-567*-****</em>"],
+  ["身分證", "留前 2 碼和最後 1 碼", "A123456789 → <em>A1*******9</em>"],
+  ["生日", "只留年份", "生日：1967-05-12 → <em>1967-**-**</em>"],
+  ["車牌", "留前 2 碼和最後 2 碼", "ABC-1234 → <em>AB*-**34</em>"],
+  ["LINE ID", "最後 3 碼改 ***", "LINE ID: winnie_0512 → <em>winnie_0***</em>"],
+  ["不會被誤改", "訂單號、日期、單號、0800 客服、公司匯款帳號", "TM261026UA00RP、11月21號、0800-123-456"],
+];
+$("ruleGrid").innerHTML = RULES.map(([t, d, e]) => `<div class="rule"><b>${t}</b>${d}<code>${e}</code></div>`).join("");
+
+// 選檔、拖曳
+const drop = $("drop"), input = $("file");
+$("pick").addEventListener("click", e => { e.stopPropagation(); input.click(); });
+drop.addEventListener("click", () => input.click());
+drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
+input.addEventListener("change", () => { handleFiles([...input.files]); input.value = ""; });
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => handleFiles([...e.dataTransfer.files]));
+addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", e => e.preventDefault());
+$("clear").addEventListener("click", () => { $("results").innerHTML = ""; $("clearRow").hidden = true; });
+
+// pdf.js 的 worker：先抓下來變成本機的 blob，GitHub Pages 和直接開檔都能用
+let workerReady = null;
+function setupPdfWorker() {
+  if (!workerReady) workerReady = fetch(PDF_WORKER).then(r => r.text())
+    .then(t => { pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([t], { type: "text/javascript" })); })
+    .catch(() => { pdfjsLib.GlobalWorkerOptions.workerSrc = PDF_WORKER; });
+  return workerReady;
+}
+
+function stamp() {
+  const d = new Date(), z = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}`;
+}
+const baseName = n => n.replace(/\.[^.]+$/, "");
+
+function makeCard(name) {
+  const el = document.createElement("article");
+  el.className = "card";
+  el.innerHTML = `<h3></h3><p class="status">處理中…</p><div class="bar"><i></i></div><ul class="rep"></ul><div class="dl"></div><div class="chk"></div>`;
+  el.querySelector("h3").textContent = name;
+  $("results").prepend(el);
+  $("clearRow").hidden = false;
+  const q = s => el.querySelector(s);
+  return {
+    progress: f => { q(".bar i").style.width = Math.round(f * 100) + "%"; },
+    status: (t, cls) => { const s = q(".status"); s.textContent = t; s.className = "status" + (cls ? " " + cls : ""); },
+    report: rep => {
+      q(".rep").innerHTML = rep.map(r => `<li>${r.sheet !== "Word" && r.sheet !== "PDF" ? `【${esc(r.sheet)}】` + (r.header ? `標題在第 ${r.header} 列：` : "（沒有找到標題列，全部當文字檢查）") : ""}${r.lines.map(esc).join("、") || "沒有找到個資"}</li>`).join("");
+    },
+    download: (bytes, fname, mime, label) => {
+      const a = document.createElement("a");
+      a.className = "btn";
+      a.href = URL.createObjectURL(new Blob([bytes], { type: mime }));
+      a.download = fname;
+      a.textContent = label || "下載去敏後的檔案";
+      a.title = fname;
+      q(".dl").append(a);
+    },
+    checklist: list => {
+      const box = q(".chk");
+      if (!list.length) { box.innerHTML = `<h4>去敏檢查清單：沒有發現疑似漏網的個資，仍建議抽查幾筆。</h4>`; return; }
+      const max = 300;
+      box.innerHTML = `<h4>去敏檢查清單：疑似漏網 <b>${list.length}</b> 處，請逐筆確認</h4>
+        <div class="tbox scroll"><table><thead><tr><th>位置</th><th>可能還有的個資</th><th>內容（前 80 字）</th></tr></thead><tbody>${
+        list.slice(0, max).map(c => `<tr><td>${esc((c.sheet ? c.sheet + " " : "") + c.addr)}</td><td class="why">${esc(c.why)}</td><td>${esc(c.text)}</td></tr>`).join("")
+        }</tbody></table></div>${list.length > max ? `<p class="status">只顯示前 ${max} 筆，完整清單在下載的檔案裡（Excel）或請分批處理。</p>` : ""}`;
+    },
+  };
+}
+
+// 讀 CSV：先試 UTF-8，不行再用 Big5（Excel 另存的 CSV 常是 Big5）
+function decodeText(buf) {
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(buf); }
+  catch { return new TextDecoder("big5").decode(buf); }
+}
+
+async function doExcel(file, buf, ui) {
+  if (!window.XLSX) throw new Error("Excel 程式庫沒有載入，請確認網路連線後重新整理");
+  const isCsv = /\.csv$/i.test(file.name);
+  const wb = isCsv ? XLSX.read(decodeText(buf), { type: "string", raw: true }) : XLSX.read(buf, { type: "array", cellDates: true });
+  ui.progress(0.4);
+  const { checklist, report } = PIIFiles.processWorkbook(wb, XLSX);
+  ui.progress(0.8);
+  ui.report(report);
+  if (isCsv) {
+    const csv = "\ufeff" + XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]]);
+    ui.download(new TextEncoder().encode(csv), `${baseName(file.name)}_去敏_${stamp()}.csv`, "text/csv", "下載去敏後的 CSV");
+    const cw = XLSX.utils.book_new();
+    PIIFiles.addChecklistSheet(cw, XLSX, checklist);
+    ui.download(XLSX.write(cw, { bookType: "xlsx", type: "array" }), `${baseName(file.name)}_檢查清單.xlsx`,
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "下載檢查清單");
+  } else {
+    PIIFiles.addChecklistSheet(wb, XLSX, checklist);
+    ui.download(XLSX.write(wb, { bookType: "xlsx", type: "array" }), `${baseName(file.name)}_去敏_${stamp()}.xlsx`,
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  }
+  return checklist;
+}
+
+async function doWord(file, buf, ui) {
+  if (!window.JSZip) throw new Error("Word 程式庫沒有載入，請確認網路連線後重新整理");
+  const { bytes, checklist, report } = await PIIFiles.processDocx(buf, JSZip, DOMParser, XMLSerializer);
+  ui.report(report);
+  ui.download(bytes, `${baseName(file.name)}_去敏_${stamp()}.docx`, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+  return checklist;
+}
+
+async function doPdf(file, buf, ui) {
+  if (!window.pdfjsLib || !window.jspdf) throw new Error("PDF 程式庫沒有載入，請確認網路連線後重新整理");
+  await setupPdfWorker();
+  const { bytes, checklist, report } = await PIIFiles.processPdf(new Uint8Array(buf), pdfjsLib, jspdf.jsPDF,
+    (i, n) => { ui.progress(i / n); ui.status(`處理中…第 ${i} / ${n} 頁`); });
+  ui.report(report);
+  ui.download(bytes, `${baseName(file.name)}_去敏_${stamp()}.pdf`, "application/pdf");
+  return checklist;
+}
+
+async function handleFiles(files) {
+  for (const file of files) {
+    const ui = makeCard(file.name);
+    try {
+      const ext = (file.name.match(/\.([^.]+)$/) || [])[1]?.toLowerCase() || "";
+      const buf = await file.arrayBuffer();
+      ui.progress(0.15);
+      let list;
+      if (["xlsx", "xlsm", "xls", "csv"].includes(ext)) list = await doExcel(file, buf, ui);
+      else if (ext === "docx") list = await doWord(file, buf, ui);
+      else if (ext === "pdf") list = await doPdf(file, buf, ui);
+      else if (ext === "doc") throw new Error("舊版 .doc 不支援，請先在 Word 裡「另存新檔」成 .docx");
+      else throw new Error("不支援這種檔案，請用 Excel、Word（.docx）或 PDF");
+      ui.progress(1);
+      ui.checklist(list);
+      ui.status("完成！請下載去敏後的檔案，並確認下面的檢查清單。", "done");
+    } catch (err) {
+      console.error(err);
+      ui.progress(0);
+      ui.status("處理失敗：" + (err && err.message ? err.message : err), "err");
+    }
+  }
+}
+}
+</script>
+</body>
+</html>
