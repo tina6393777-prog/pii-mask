@@ -106,7 +106,7 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     </ul>
   </div>
 </section>
-<footer class="wrap">個資去敏工具 網頁版 v2.2（2026/12/25）・需要連上網路載入程式庫，檔案內容不會離開這台電腦。</footer>
+<footer class="wrap">個資去敏工具 網頁版 v2.3（2026/12/25）・需要連上網路載入程式庫，檔案內容不會離開這台電腦。</footer>
 
 <script>
 // ================================================================
@@ -582,6 +582,9 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     return true;
   }
   function maskLooseAccounts(s) {
+    // v5.2：「訂單號→帳號」（例如 261201RD46CBRQ→darialai），箭頭後面的小寫英文就是帳號，沒有數字也遮
+    s = s.replace(/((?:T[GMS]\d{6}|\d{6})[A-Z0-9]{4,})(\s*(?:→|->|＞|>)\s*)([a-z][a-z0-9._-]{2,29})(?![a-z0-9._*-])/g,
+                  (m, ord, arr, acc) => ord + arr + maskShopee(acc));
     if (!/[a-z]/.test(s) || !/[0-9]/.test(s)) return s;
     const urls = urlRanges(s), re = /[A-Za-z0-9._-]+/g, hits = []; let m;
     while ((m = re.exec(s))) if (looseAccountAt(s, m, urls)) hits.push([m.index, m[0]]);
@@ -1079,7 +1082,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const RULES = [
   ["姓名（中文）", "保留頭尾，中間改 O", "陳小娟 → <em>陳O娟</em>、歐陽小明 → <em>歐OO明</em>"],
   ["句子裡的人名", "「會員：」「收件人」後面、訂單號中間、單獨一行的署名", "原收件人傅宜敏 → <em>傅O敏</em>、-1-陳沛錡-211… → <em>陳O錡</em>"],
-  ["蝦皮帳號", "最後 3 碼改 ***，句子中間、括號裡的也會遮", "jongjuan → <em>jongj***</em>、朋友milk55623反映 → <em>milk55***</em>"],
+  ["蝦皮帳號", "最後 3 碼改 ***，句子中間、括號裡的也會遮", "jongjuan → <em>jongj***</em>、朋友milk55623反映 → <em>milk55***</em>、訂單號→darialai → <em>daria***</em>"],
   ["手機／市話", "遮中間，姓名欄裡寫的手機也會遮", "0912-345-678 → <em>0912-***-678</em>、吳小婷/0910961832 → <em>吳O婷/0910***832</em>"],
   ["Email", "@ 前面 3 碼改 ***", "tina123@gmail.com → <em>tina***@gmail.com</em>"],
   ["地址", "只留到路名，門牌改 ***", "文化路一段100號5樓 → <em>文化路一段***</em>"],
