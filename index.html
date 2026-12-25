@@ -93,7 +93,7 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
 </style>
 <section class="rules wrap">
   <h2>會遮哪些個資</h2>
-  <p>規則以 Excel 巨集版（PII_Mask v4）為基礎，網頁版 v2 另外加強句子裡的人名。Excel 會依欄位標題判斷「姓名、電話、Email、地址、帳號、身分證」欄，其他欄位當一般文字檢查。</p>
+  <p>姓名、手機、地址、Email 的格式跟 Excel 巨集版（個資去敏工具 v5、報表工具 v3.2）相同。Excel 會依欄位標題判斷「姓名、電話、Email、地址、帳號、身分證」欄，其他欄位當一般文字檢查。</p>
   <div class="grid" id="ruleGrid"></div>
   <div class="limits">
     <h3>使用前請知道</h3>
@@ -106,14 +106,14 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     </ul>
   </div>
 </section>
-<footer class="wrap">個資去敏工具 網頁版 v2.3（2026/12/25）・需要連上網路載入程式庫，檔案內容不會離開這台電腦。</footer>
+<footer class="wrap">個資去敏工具 網頁版 v3（2026/12/25）・需要連上網路載入程式庫，檔案內容不會離開這台電腦。</footer>
 
 <script>
 // ================================================================
 //  個資去敏規則（網頁版）— 與 Excel 巨集 PII_Mask v4 同一套規則
 // ================================================================
 (function (root) {
-  const MASK_NAME = "O", MO = "*";
+  const MASK_NAME = "*", MO = "*";      // v6：姓名中間也改 *（陳惠娟 → 陳*娟）
   const EMAIL_MASK_LEN = 3, ACCOUNT_MASK_LEN = 5, SHOPEE_MASK_LEN = 3;
   const NOT_ACCOUNT_WORDS = ["HTTP", "HTTPS", "MAILTO", "NOTE", "MUJI", "EMAIL", "LINE"];
 
@@ -243,20 +243,24 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     for (const k of list) { const p = s.indexOf(k); if (p >= 0) { const e = p + k.length; if (!best || e < best) best = e; } }
     return best;
   }
+  // v6：地址欄　有「巷」保留到巷，弄和門牌改「*號」，樓層數字改 *
+  //   高雄市三民區灣中街91巷一弄3號 → 高雄市三民區灣中街91巷*號
+  //   高雄市前鎮區中山二路123號5樓 → 高雄市前鎮區中山二路*號*樓
   function maskAddressCol(s) {
     const t = s.trim();
+    const m = maskAddressInText(t);
+    if (m !== t) return { text: m, check: false };
+    // 沒有「號」：找不到路名的留到鄉鎮市區，並標記請人工確認
     let pos = 0;
     while (pos < t.length && /[0-9 \-　]/.test(t[pos])) pos++;
-    let k = firstOf(t.substr(pos, 4), ["縣", "市"]); if (k) pos += k;
-    k = firstOf(t.substr(pos, 4), ["區", "鄉", "鎮", "市"]); if (k) pos += k;
-    const distEnd = pos;
-    let best = -1, blen = 0;
-    for (const kw of ["大道", "路", "街"]) { const p = t.indexOf(kw, pos); if (p >= 0 && (best < 0 || p < best)) { best = p; blen = kw.length; } }
+    let found = false;
+    let k = firstOf(t.substr(pos, 4), ["縣", "市"]); if (k) { pos += k; found = true; }
+    k = firstOf(t.substr(pos, 4), ["區", "鄉", "鎮", "市"]); if (k) { pos += k; found = true; }
+    const distEnd = found ? pos : 0;                 // 沒有縣市區就不截（避免把開頭數字當郵遞區號截掉）
+    let best = -1;
+    for (const kw of ["大道", "路", "街"]) { const p = t.indexOf(kw, pos); if (p >= 0 && (best < 0 || p < best)) best = p; }
     if (best < 0) return { text: distEnd > 0 ? t.slice(0, distEnd) : s, check: true };
-    let cut = best + blen, j = cut;
-    while (j < t.length && ("一二三四五六七八九十" + DIGITS).indexOf(t[j]) >= 0) j++;
-    if (j > cut && j < t.length && t[j] === "段") cut = j + 1;
-    return { text: t.slice(0, cut), check: false };
+    return { text: t, check: /[0-9０-９]/.test(t.slice(best)) && t.indexOf("*") < 0 };
   }
 
   // 句子裡有沒有「XX路123號」這種門牌
@@ -355,7 +359,8 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     }).join("\n");
   }
 
-  // ---------- v4：句子裡的地址 ----------
+  // ---------- v6：句子裡的地址（跟地址欄同一個格式）----------
+  //   灣中街91巷一弄3號 → 灣中街91巷*號、文化路一段100號5樓 → 文化路一段*號*樓、609巷12號4樓之2 → 609巷*號*樓之*
   function maskAddressInText(s) {
     let p = s.lastIndexOf("號");
     while (p >= 0) {
@@ -373,18 +378,23 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
         else if (lane) st = j + 1;
       }
       if (st >= 0) {
-        let e = p + 1;
+        // 保留到最後一個「巷」或「鄰」，後面的弄、門牌號碼改成「*號」
+        let keep = st;
+        for (let q = p - 1; q >= st; q--) if (inSet(s[q], "巷鄰")) { keep = q + 1; break; }
+        // 「號」後面的樓層：5樓 → *樓、之2 → 之*、-1 → -*、5F → *F
+        let e = p + 1, tail = "";
         for (let it = 0; it < 3; it++) {
-          let k = e;
-          if (inSet(chAt(s, k), "之-")) k++;
+          let k = e, pre = "";
+          if (inSet(chAt(s, k), "之-")) { pre = s[k]; k++; }
           let n3 = 0;
-          while (k < s.length && isD(s[k])) { k++; n3++; }
+          while (k < s.length && (isD(s[k]) || inSet(s[k], CNUM))) { k++; n3++; }   // 國字樓層也算（五樓、之二）
           if (!n3) break;
-          if (inSet(chAt(s, k), "樓Ff室")) k++;
-          else if (!inSet(chAt(s, e), "之-")) break;
-          e = k;
+          let unit = "";
+          if (inSet(chAt(s, k), "樓Ff室")) { unit = s[k]; k++; }
+          else if (!pre) break;                       // 單純數字（不是樓層）就停
+          tail += pre + "*" + unit; e = k;
         }
-        s = s.slice(0, st) + "***" + s.slice(e);
+        s = s.slice(0, keep) + "*號" + tail + s.slice(e);
         p = st > 0 ? s.lastIndexOf("號", st - 1) : -1;
       } else p = p > 0 ? s.lastIndexOf("號", p - 1) : -1;
     }
@@ -1080,12 +1090,12 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 
 // 規則說明卡片
 const RULES = [
-  ["姓名（中文）", "保留頭尾，中間改 O", "陳小娟 → <em>陳O娟</em>、歐陽小明 → <em>歐OO明</em>"],
-  ["句子裡的人名", "「會員：」「收件人」後面、訂單號中間、單獨一行的署名", "原收件人傅宜敏 → <em>傅O敏</em>、-1-陳沛錡-211… → <em>陳O錡</em>"],
+  ["姓名（中文）", "保留頭尾，中間改 *", "陳惠娟 → <em>陳*娟</em>、歐陽小明 → <em>歐**明</em>"],
+  ["句子裡的人名", "「會員：」「收件人」後面、訂單號中間、單獨一行的署名", "原收件人傅宜敏 → <em>傅*敏</em>、-1-陳沛錡-211… → <em>陳*錡</em>"],
   ["蝦皮帳號", "最後 3 碼改 ***，句子中間、括號裡的也會遮", "jongjuan → <em>jongj***</em>、朋友milk55623反映 → <em>milk55***</em>、訂單號→darialai → <em>daria***</em>"],
-  ["手機／市話", "遮中間，姓名欄裡寫的手機也會遮", "0912-345-678 → <em>0912-***-678</em>、吳小婷/0910961832 → <em>吳O婷/0910***832</em>"],
-  ["Email", "@ 前面 3 碼改 ***", "tina123@gmail.com → <em>tina***@gmail.com</em>"],
-  ["地址", "只留到路名，門牌改 ***", "文化路一段100號5樓 → <em>文化路一段***</em>"],
+  ["手機／市話", "遮中間，姓名欄裡寫的手機也會遮", "0931123456 → <em>0931***456</em>、吳小婷/0910961832 → <em>吳*婷/0910***832</em>"],
+  ["Email", "@ 前面 3 碼改 ***", "tina6393@gmail.com → <em>tina6***@gmail.com</em>"],
+  ["地址", "有巷保留到巷，門牌改 *號，樓層改 *", "灣中街91巷一弄3號 → <em>灣中街91巷*號</em>、中山二路123號5樓 → <em>中山二路*號*樓</em>"],
   ["銀行帳號", "遮最後 5 碼", "退款帳號 822-1234-5678-9012 → <em>822-1234-567*-****</em>"],
   ["身分證", "留前 2 碼和最後 1 碼", "A123456789 → <em>A1*******9</em>"],
   ["生日", "只留年份", "生日：1967-05-12 → <em>1967-**-**</em>"],
