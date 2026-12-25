@@ -106,7 +106,7 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     </ul>
   </div>
 </section>
-<footer class="wrap">個資去敏工具 網頁版 v2.1（2026/12/25）・需要連上網路載入程式庫，檔案內容不會離開這台電腦。</footer>
+<footer class="wrap">個資去敏工具 網頁版 v2.2（2026/12/25）・需要連上網路載入程式庫，檔案內容不會離開這台電腦。</footer>
 
 <script>
 // ================================================================
@@ -146,7 +146,7 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
   // v5：常見姓氏（用來判斷句子裡的人名）
   const SURNAMES = "陳林黃張李王吳劉蔡楊許鄭謝郭洪曾邱廖賴徐周葉蘇莊呂江何蕭羅高潘簡朱鍾彭游詹胡施沈余盧梁趙顏柯翁魏孫戴范方宋鄧杜傅侯曹薛丁卓阮馬董温溫唐藍石蔣古紀姚連馮歐程湯田康姜白汪鄒尤巫鐘黎涂凃龔嚴韓袁金童陸夏柳邵錢伍倪于譚駱熊任甘秦顧毛章史官萬俞雷粘饒闕凌崔尹孔辛武辜陶段龍韋葛池孟褚殷麥賀賈莫";
   // 姓氏開頭、但其實不是人名的常見詞（前兩個字）
-  const NOT_NAME = new Set(("先生 小姐 女士 太太 王國 張貼 李子 楊梅 許可 周末 周年 周邊 方便 方式 方面 方向 高度 高級 高鐵 高雄 簡單 簡訊 簡體 黃色 白色 白天 白灰 白板 金額 金屬 金色 金門 石材 石頭 石膏 古典 古早 馬克 馬上 馬桶 馬達 田中 田園 江南 何時 何謂 曾經 范例 范圍 施工 施作 莫名 武器 洪水 康寧 康是 程序 程度 程式 葉片 葉子 蘇打 連絡 連結 連續 連假 連線 柯基 溫度 溫暖 温度 龍潭 龍眼 段落 孟加 章節 史上 官網 官方 萬一 萬元 雷射 雷同 任何 任意 甘心 甘願 甘油 熊貓 童裝 陸續 夏季 錢包 毛巾 毛毯 顧慮 尤其 黎明 嚴重 韓國 顏色 戴上 宋體 杜絕 曹操 丁字 丁點 卓越 董事 唐突 藍色 藍黑 藍芽 紀錄 紀念 歐美 歐式 湯匙 湯鍋 汪洋 鐘錶 鐘點 涂料 柳丁 于是 駱駝 章程 粘貼 凌晨 孔洞 辛苦 武裝 辜負 陶瓷 池子 殷切 麥克 賀卡 莫非 林園 林內 林口 林森 周轉 江翠 胡椒 梁柱 楊桃 曾文 孫子 羅列 羅斯 蕭條 莊園 葉綠 徐徐 賴床 鍾愛 游泳 游客 盧森 方塊 宋朝 杜鵑 侯硐 卓蘭 蔣公 姚明 陳列 陳述 陳舊 林立 黃金 黃麻 張開 張數 李家 王牌 吳郭 劉海 蔡司 楊柳 許多 鄭重 謝謝 謝絕 郭家 洪荒 邱比 廖化 徐家 周到 葉菜 蘇澳 呂洞 江湖 何況 蕭邦 羅馬 高興 潘朵 簡介 朱紅 鍾情 彭湃 游戲 詹姆 胡亂 施打 沈重 余額 盧比 梁上 趙氏 魏晉 孫中 戴帽 范特 方法 方形 宋代 鄧麗 杜拜 傅達 侯鳥 曹魏 薛丁 阮囊 馬來 董座 唐朝 藍天 石頭 蔣介 古代 紀律 姚黃 連鎖 馮京 歐洲 程度 湯圓 田野 康乃 姜黃 白金 汪汪 鄒族 尤加 巫婆 鐘樓 黎巴 龔氏 嚴格 韓式 袁大 金桔 童年 陸地 夏天 柳橙 邵族 錢幣 伍佰 倪氏 譚氏 熊熊 任務 甘蔗 秦朝 顧客 毛衣 章魚 史料 官員 萬能 俞氏 雷雨 饒舌 闕氏 崔氏 尹氏 孔雀 辛香 武術 陶藝 段時 龍蝦 韋氏 葛藤 池塘 孟子 褚氏 殷紅 麥片 賀年 賈伯 傅立 侯孝 萬用 甘草 朱古 包包").split(" "));
+  const NOT_NAME = new Set(("先生 小姐 女士 太太 王國 張貼 李子 楊梅 許可 周末 周年 周邊 方便 方式 方面 方向 高度 高級 高鐵 高雄 簡單 簡訊 簡體 黃色 白色 白天 白灰 白板 金額 金屬 金色 金門 石材 石頭 石膏 古典 古早 馬克 馬上 馬桶 馬達 田中 田園 江南 何時 何謂 曾經 范例 范圍 施工 施作 莫名 武器 洪水 康寧 康是 程序 程度 程式 葉片 葉子 蘇打 連絡 連結 連續 連假 連線 柯基 溫度 溫暖 温度 龍潭 龍眼 段落 孟加 章節 史上 官網 官方 萬一 萬元 雷射 雷同 任何 任意 甘心 甘願 甘油 熊貓 童裝 陸續 夏季 錢包 毛巾 毛毯 顧慮 尤其 黎明 嚴重 韓國 顏色 戴上 宋體 杜絕 曹操 丁字 丁點 卓越 董事 唐突 藍色 藍黑 藍芽 紀錄 紀念 歐美 歐式 湯匙 湯鍋 汪洋 鐘錶 鐘點 涂料 柳丁 于是 駱駝 章程 粘貼 凌晨 孔洞 辛苦 武裝 辜負 陶瓷 池子 殷切 麥克 賀卡 莫非 林園 林內 林口 林森 周轉 江翠 胡椒 梁柱 楊桃 曾文 孫子 羅列 羅斯 蕭條 莊園 葉綠 徐徐 賴床 鍾愛 游泳 游客 盧森 方塊 宋朝 杜鵑 侯硐 卓蘭 蔣公 姚明 陳列 陳述 陳舊 林立 黃金 黃麻 張開 張數 李家 王牌 吳郭 劉海 蔡司 楊柳 許多 鄭重 謝謝 謝絕 郭家 洪荒 邱比 廖化 徐家 周到 葉菜 蘇澳 呂洞 江湖 何況 蕭邦 羅馬 高興 潘朵 簡介 朱紅 鍾情 彭湃 游戲 詹姆 胡亂 施打 沈重 余額 盧比 梁上 趙氏 魏晉 孫中 戴帽 范特 方法 方形 宋代 鄧麗 杜拜 傅達 侯鳥 曹魏 薛丁 阮囊 馬來 董座 唐朝 藍天 石頭 蔣介 古代 紀律 姚黃 連鎖 馮京 歐洲 程度 湯圓 田野 康乃 姜黃 白金 汪汪 鄒族 尤加 巫婆 鐘樓 黎巴 龔氏 嚴格 韓式 袁大 金桔 童年 陸地 夏天 柳橙 邵族 錢幣 伍佰 倪氏 譚氏 熊熊 任務 甘蔗 秦朝 顧客 毛衣 章魚 史料 官員 萬能 俞氏 雷雨 饒舌 闕氏 崔氏 尹氏 孔雀 辛香 武術 陶藝 段時 龍蝦 韋氏 葛藤 池塘 孟子 褚氏 殷紅 麥片 賀年 賈伯 傅立 侯孝 萬用 甘草 朱古 包包 白磁 白瓷 金額 林檎").split(" "));
   // 結尾是這些字的通常是地名、商品、物品
   const NOT_NAME_END = "色店區市路街館包袋盒櫃架皂油桔用款系列號樓門倉鎮鄉村里縣台組課部板片布線紙巾杯碗盤桶箱瓶罐".split("");
 
@@ -349,7 +349,7 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
       let ok = false;
       if (isAccountLike(tok) && tok.length >= 4 && !isOrderNo(tok)) {
         if (ch === ":" || ch === "：") ok = NOT_ACCOUNT_WORDS.indexOf(tok.toUpperCase()) < 0;
-        else if (i === 0) ok = /[0-9._]/.test(tok);        // 第一行「帳號 空格／逗號」：帳號裡要有數字或 . _
+        else if (i === 0) ok = /[0-9._]/.test(tok) && /^[a-z0-9._-]+$/.test(tok);   // 第一行「帳號 空格／逗號」：小寫＋數字或 . _
       }
       return ok ? maskShopee(tok) + ln.slice(p) : ln;
     }).join("\n");
@@ -564,6 +564,31 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     return s;
   }
 
+  // ---------- v5.1：句子中間的蝦皮帳號（英文小寫＋數字、6 碼以上）----------
+  // 例如「1.(ricky04301216)」「朋友milk55623反映」「→yunchen0329」；網址、Email、訂單號不處理
+  function urlRanges(s) {
+    const out = [], re = /https?:\/\/[^\s，。、）)」]+|[A-Za-z0-9.-]+\.(com|tw|net|org)(\/[^\s，。、）)」]*)?/gi; let m;
+    while ((m = re.exec(s))) out.push([m.index, m.index + m[0].length]);
+    return out;
+  }
+  function looseAccountAt(s, m, urls) {
+    const tok = m[0], i = m.index, j = i + tok.length, pv = chAt(s, i - 1), nx = chAt(s, j);
+    // 蝦皮帳號都是小寫：有大寫字母的（iPhone15、型號）不算
+    if (tok.length < 6 || tok.length > 30 || !/^[a-z0-9._-]+$/.test(tok) || !/[a-z]/.test(tok) || !/[0-9]/.test(tok) || /^[0-9]/.test(tok)) return false;
+    if (nx === "@" || pv === "@" || nx === MO || pv === "/" || pv === "=" || pv === "." || tok.indexOf(".") >= 0) return false;
+    if (isOrderNo(tok) || /http/i.test(tok)) return false;
+    if (/[A-Z]/.test(tok) && /[a-z]/.test(tok) && tok.length > 16) return false;   // 很長的大小寫亂碼通常是網址參數
+    if (urls.some(([a, b]) => i >= a && i < b)) return false;
+    return true;
+  }
+  function maskLooseAccounts(s) {
+    if (!/[a-z]/.test(s) || !/[0-9]/.test(s)) return s;
+    const urls = urlRanges(s), re = /[A-Za-z0-9._-]+/g, hits = []; let m;
+    while ((m = re.exec(s))) if (looseAccountAt(s, m, urls)) hits.push([m.index, m[0]]);
+    for (let k = hits.length - 1; k >= 0; k--) { const [i, tok] = hits[k]; s = s.slice(0, i) + maskShopee(tok) + s.slice(i + tok.length); }
+    return s;
+  }
+
   // ---------- v5：句子裡的人名 ----------
   const isSurname = ch => ch.length === 1 && SURNAMES.indexOf(ch) >= 0;
   function nameLike(w) {               // 2～4 個中文字、像人名
@@ -600,6 +625,7 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     ns = maskHyphenNames(ns);           // v5：訂單號-姓名-單號
     ns = maskNameLines(ns);             // v5：單獨一行的署名
     ns = maskLabeledAccounts(ns);
+    ns = maskLooseAccounts(ns);         // v5.1：句子中間的蝦皮帳號
     if (ns.indexOf("@") >= 0) ns = maskEmail(ns);
     if (hasDigit(ns)) {
       ns = maskBankInText(ns);
@@ -625,7 +651,11 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     if (!s.trim() || isSkipWord(s)) return { text: value, check: false, changed: false };
     let ns = s, check = false;
     switch (type) {
-      case T.NAME: ns = maskName(s); break;
+      case T.NAME:
+        ns = maskName(s);
+        if (hasDigit(ns)) ns = maskPhonesInText(ns, false);     // v5.1：「吳小婷/0910961832」後面的手機
+        if (ns.indexOf("@") >= 0) ns = maskEmail(ns);
+        break;
       case T.EMAIL: ns = maskEmail(s); break;
       case T.ADDRESS: { const r = maskAddressCol(s); ns = r.text; check = r.check; break; }
       case T.ACCOUNT: ns = maskAccountCol(s); break;
@@ -667,10 +697,11 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     return false;
   }
   function hasLooseAccount(s) {
-    const re = /[A-Za-z0-9._-]+/g; let m;
+    const re = /[A-Za-z0-9._-]+/g, urls = urlRanges(s); let m;
     while ((m = re.exec(s))) {
       const tok = m[0], pv = chAt(s, m.index - 1), nx = chAt(s, m.index + tok.length);
-      if (tok.length >= 6 && /[a-z]/.test(tok) && /[0-9]/.test(tok) && !/^[0-9]/.test(tok) && nx !== "@" && pv !== "@" && nx !== MO &&
+      if (urls.some(([a, b]) => m.index >= a && m.index < b)) continue;
+      if (tok.length >= 6 && /^[a-z0-9._-]+$/.test(tok) && /[a-z]/.test(tok) && /[0-9]/.test(tok) && !/^[0-9]/.test(tok) && nx !== "@" && pv !== "@" && nx !== MO &&
           pv !== "/" && pv !== ":" && !isOrderNo(tok) && tok.toLowerCase().indexOf("http") < 0 && tok.indexOf(".") < 0) return true;
     }
     return false;
@@ -680,6 +711,8 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     const re = /[\u3400-\u9fff]+/g; let m;          // 整段連續的中文字
     while ((m = re.exec(s))) {
       const w = m[0];
+      const pv = chAt(s, m.index - 1), pv2 = s.slice(Math.max(0, m.index - 3), m.index).toUpperCase();
+      if (/[0-9０-９]/.test(pv) || /CS-?$|CS－$/.test(pv2)) continue;              // 「8張訂單」、同仁「CS陳雅琴」
       if (w.length >= 2 && w.length <= 3 && nameLike(w) && w.indexOf("O") < 0) return true;
     }
     return false;
@@ -701,7 +734,7 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
 
   const api = { T, TYPE_LABEL, colType, maskOneName, maskName, maskEmail, maskAddressCol, maskAccountCol,
     maskPhonesInText, maskIdCol, maskIdInText, maskLeadingAccounts, maskAddressInText, maskBankInText,
-    maskBirthdayInText, maskPlateInText, maskLineInText, maskLabeledNames, maskLabeledAccounts, maskHyphenNames, maskNameLines, nameLike, maskFreeText, maskTyped,
+    maskBirthdayInText, maskPlateInText, maskLineInText, maskLabeledNames, maskLabeledAccounts, maskHyphenNames, maskNameLines, maskLooseAccounts, nameLike, maskFreeText, maskTyped,
     pairsFrom, residualReasons, looksLikeAddress, isSkipWord };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.PII = api;
@@ -1046,8 +1079,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const RULES = [
   ["姓名（中文）", "保留頭尾，中間改 O", "陳小娟 → <em>陳O娟</em>、歐陽小明 → <em>歐OO明</em>"],
   ["句子裡的人名", "「會員：」「收件人」後面、訂單號中間、單獨一行的署名", "原收件人傅宜敏 → <em>傅O敏</em>、-1-陳沛錡-211… → <em>陳O錡</em>"],
-  ["蝦皮帳號", "最後 3 碼改 ***", "jongjuan → <em>jongj***</em>"],
-  ["手機／市話", "遮中間", "0912-345-678 → <em>0912-***-678</em>"],
+  ["蝦皮帳號", "最後 3 碼改 ***，句子中間、括號裡的也會遮", "jongjuan → <em>jongj***</em>、朋友milk55623反映 → <em>milk55***</em>"],
+  ["手機／市話", "遮中間，姓名欄裡寫的手機也會遮", "0912-345-678 → <em>0912-***-678</em>、吳小婷/0910961832 → <em>吳O婷/0910***832</em>"],
   ["Email", "@ 前面 3 碼改 ***", "tina123@gmail.com → <em>tina***@gmail.com</em>"],
   ["地址", "只留到路名，門牌改 ***", "文化路一段100號5樓 → <em>文化路一段***</em>"],
   ["銀行帳號", "遮最後 5 碼", "退款帳號 822-1234-5678-9012 → <em>822-1234-567*-****</em>"],
