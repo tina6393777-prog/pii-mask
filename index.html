@@ -106,7 +106,7 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     </ul>
   </div>
 </section>
-<footer class="wrap">個資去敏工具 網頁版 v2（2026/12/25）・需要連上網路載入程式庫，檔案內容不會離開這台電腦。</footer>
+<footer class="wrap">個資去敏工具 網頁版 v2.1（2026/12/25）・需要連上網路載入程式庫，檔案內容不會離開這台電腦。</footer>
 
 <script>
 // ================================================================
@@ -194,6 +194,10 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     return t.length <= SHOPEE_MASK_LEN ? MO.repeat(t.length) : t.slice(0, t.length - SHOPEE_MASK_LEN) + MO.repeat(SHOPEE_MASK_LEN);
   }
   const isOrderNo = t => /^T[GMS]\d{6}/i.test(t) || /^\d{6}/.test(t);
+  // 純數字的訂單編號：14 碼、前 6 碼是年月日（26120226325888 → 2026/12/02）
+  const isDigitOrderNo = d => /^\d{14}$/.test(d) && /^2\d(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])/.test(d);
+  const ORDER_KW = ["訂單", "單號", "編號", "訂購"];
+  const nearOrderWord = (s, i) => hasAny(s.slice(Math.max(0, i - 6), i), ORDER_KW);
 
   function maskOneName(tok) {
     let t = tok.trim();
@@ -337,7 +341,7 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     return s.split("\n").map((ln, i) => {
       let p = -1;
       for (let k = 0; k < ln.length; k++) {
-        if (":： 　\r".indexOf(ln[k]) >= 0) { p = k; break; }
+        if (":： 　\r，,、".indexOf(ln[k]) >= 0) { p = k; break; }
         if (k >= 40) break;
       }
       if (p <= 0) return ln;
@@ -345,7 +349,7 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
       let ok = false;
       if (isAccountLike(tok) && tok.length >= 4 && !isOrderNo(tok)) {
         if (ch === ":" || ch === "：") ok = NOT_ACCOUNT_WORDS.indexOf(tok.toUpperCase()) < 0;
-        else if (i === 0) ok = /[0-9._]/.test(tok);
+        else if (i === 0) ok = /[0-9._]/.test(tok);        // 第一行「帳號 空格／逗號」：帳號裡要有數字或 . _
       }
       return ok ? maskShopee(tok) + ln.slice(p) : ln;
     }).join("\n");
@@ -397,7 +401,8 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
         while (j > i && s[j - 1] === "-") j--;
         const tok = s.slice(i, j), d = tok.replace(/-/g, "").length, nx = chAt(s, j);
         const ctx = s.slice(Math.max(0, i - 12), i).toUpperCase(), ctx30 = s.slice(Math.max(0, i - 30), i);
-        if (d >= 10 && d <= 16 && !isAN(nx) && nx !== MO && hasAny(ctx, BANK_KW) && ctx30.indexOf("公司") < 0) {
+        const isOrder = isDigitOrderNo(tok.replace(/-/g, "")) || nearOrderWord(s, i);
+        if (d >= 10 && d <= 16 && !isAN(nx) && nx !== MO && hasAny(ctx, BANK_KW) && ctx30.indexOf("公司") < 0 && !isOrder) {
           let cnt = 0;
           for (let k = j - 1; k >= i && cnt < ACCOUNT_MASK_LEN; k--) if (isAsciiDigit(s[k])) { s = rep(s, k, MO); cnt++; }
         }
@@ -656,6 +661,7 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     const re = /[0-9]+/g; let m;
     while ((m = re.exec(s))) {
       const L = m[0].length, i = m.index, j = i + L;
+      if (!prefix && (isDigitOrderNo(m[0]) || nearOrderWord(s, i))) continue;      // 訂單編號不算
       if (L >= minL && L <= maxL && chAt(s, j) !== MO && chAt(s, i - 1) !== MO && (!prefix || m[0].startsWith(prefix))) return true;
     }
     return false;
@@ -664,7 +670,7 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     const re = /[A-Za-z0-9._-]+/g; let m;
     while ((m = re.exec(s))) {
       const tok = m[0], pv = chAt(s, m.index - 1), nx = chAt(s, m.index + tok.length);
-      if (tok.length >= 6 && /[a-z]/.test(tok) && /[0-9]/.test(tok) && nx !== "@" && pv !== "@" && nx !== MO &&
+      if (tok.length >= 6 && /[a-z]/.test(tok) && /[0-9]/.test(tok) && !/^[0-9]/.test(tok) && nx !== "@" && pv !== "@" && nx !== MO &&
           pv !== "/" && pv !== ":" && !isOrderNo(tok) && tok.toLowerCase().indexOf("http") < 0 && tok.indexOf(".") < 0) return true;
     }
     return false;
@@ -1049,7 +1055,8 @@ const RULES = [
   ["生日", "只留年份", "生日：1967-05-12 → <em>1967-**-**</em>"],
   ["車牌", "留前 2 碼和最後 2 碼", "ABC-1234 → <em>AB*-**34</em>"],
   ["LINE ID", "最後 3 碼改 ***", "LINE ID: winnie_0512 → <em>winnie_0***</em>"],
-  ["不會被誤改", "訂單號、託運單號、日期、0800 客服、公司匯款帳號", "TM261026UA00RP、2114996494、11月21號、0800-123-456"],
+  ["不會被誤改（訂單編號）", "TM／TG／TS 開頭、蝦皮訂單號、14 碼 MOMO 訂單號", "TM261026UA00RP、2612186GHX1CA9、26120226325888"],
+  ["不會被誤改（其他）", "新竹物流託運單號、日期、0800 客服、公司匯款帳號", "2114996494、11月21號、0800-123-456"],
 ];
 $("ruleGrid").innerHTML = RULES.map(([t, d, e]) => `<div class="rule"><b>${t}</b>${d}<code>${e}</code></div>`).join("");
 
