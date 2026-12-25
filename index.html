@@ -93,7 +93,7 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
 </style>
 <section class="rules wrap">
   <h2>會遮哪些個資</h2>
-  <p>規則跟 Excel 巨集版（PII_Mask v4）相同。Excel 會依欄位標題判斷「姓名、電話、Email、地址、帳號、身分證」欄，其他欄位當一般文字檢查。</p>
+  <p>規則以 Excel 巨集版（PII_Mask v4）為基礎，網頁版 v2 另外加強句子裡的人名。Excel 會依欄位標題判斷「姓名、電話、Email、地址、帳號、身分證」欄，其他欄位當一般文字檢查。</p>
   <div class="grid" id="ruleGrid"></div>
   <div class="limits">
     <h3>使用前請知道</h3>
@@ -102,11 +102,11 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
       <li>Excel：去敏後的檔案會另存成 .xlsx，<b>原本的顏色、框線、公式格式不會保留</b>（要保留格式請用 Excel 巨集版）。.xlsm 的巨集也不會帶過去。</li>
       <li>Word：只支援 .docx（舊的 .doc 請先另存成 .docx）。被改短的段落（例如地址）會變成同一種字型樣式；有疑慮的段落標黃底。</li>
       <li>PDF：個資蓋黑框後整頁轉成圖片，所以輸出檔的文字不能再選取、搜尋。掃描檔（整頁是圖片）認不出字，會列在檢查清單。</li>
-      <li>Word、PDF 沒有「姓名欄」，姓名要有「姓名：」「收件人：」這類標籤才會被遮。</li>
+      <li>句子裡的人名：「姓名：」「會員：」「收件人」後面、夾在訂單號中間、單獨一行的署名會自動遮；其他寫法（例如「麻煩王大同簽收」）抓不到，檢查清單會列出「疑似姓名」請你確認。</li>
     </ul>
   </div>
 </section>
-<footer class="wrap">個資去敏工具 網頁版 v1（2026/12）・需要連上網路載入程式庫，檔案內容不會離開這台電腦。</footer>
+<footer class="wrap">個資去敏工具 網頁版 v2（2026/12/25）・需要連上網路載入程式庫，檔案內容不會離開這台電腦。</footer>
 
 <script>
 // ================================================================
@@ -139,7 +139,16 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
   const BD_SKIP = " 　:：是為(（=民國";
   const PLATE_KW = ["車牌", "車號"];
   // 網頁版另外加：「姓名：XXX」這類標籤後面的名字（Word、PDF 沒有姓名欄時用）
-  const NAME_LABELS = "客戶姓名|顧客姓名|姓名|收件人|寄件人|聯絡人|訂購人|申請人|代收人|戶名|客戶|顧客".split("|");
+  const NAME_LABELS = "客戶姓名|顧客姓名|會員姓名|姓名|收件人|寄件人|收貨人|取件人|聯絡人|訂購人|申請人|代收人|戶名|會員|客戶|顧客".split("|");
+  // 這些標籤後面「沒有冒號」也算，但名字要是常見姓氏開頭
+  const NAME_LABELS_NOCOLON = "收件人|寄件人|收貨人|取件人|代收人|訂購人|聯絡人|會員".split("|");
+
+  // v5：常見姓氏（用來判斷句子裡的人名）
+  const SURNAMES = "陳林黃張李王吳劉蔡楊許鄭謝郭洪曾邱廖賴徐周葉蘇莊呂江何蕭羅高潘簡朱鍾彭游詹胡施沈余盧梁趙顏柯翁魏孫戴范方宋鄧杜傅侯曹薛丁卓阮馬董温溫唐藍石蔣古紀姚連馮歐程湯田康姜白汪鄒尤巫鐘黎涂凃龔嚴韓袁金童陸夏柳邵錢伍倪于譚駱熊任甘秦顧毛章史官萬俞雷粘饒闕凌崔尹孔辛武辜陶段龍韋葛池孟褚殷麥賀賈莫";
+  // 姓氏開頭、但其實不是人名的常見詞（前兩個字）
+  const NOT_NAME = new Set(("先生 小姐 女士 太太 王國 張貼 李子 楊梅 許可 周末 周年 周邊 方便 方式 方面 方向 高度 高級 高鐵 高雄 簡單 簡訊 簡體 黃色 白色 白天 白灰 白板 金額 金屬 金色 金門 石材 石頭 石膏 古典 古早 馬克 馬上 馬桶 馬達 田中 田園 江南 何時 何謂 曾經 范例 范圍 施工 施作 莫名 武器 洪水 康寧 康是 程序 程度 程式 葉片 葉子 蘇打 連絡 連結 連續 連假 連線 柯基 溫度 溫暖 温度 龍潭 龍眼 段落 孟加 章節 史上 官網 官方 萬一 萬元 雷射 雷同 任何 任意 甘心 甘願 甘油 熊貓 童裝 陸續 夏季 錢包 毛巾 毛毯 顧慮 尤其 黎明 嚴重 韓國 顏色 戴上 宋體 杜絕 曹操 丁字 丁點 卓越 董事 唐突 藍色 藍黑 藍芽 紀錄 紀念 歐美 歐式 湯匙 湯鍋 汪洋 鐘錶 鐘點 涂料 柳丁 于是 駱駝 章程 粘貼 凌晨 孔洞 辛苦 武裝 辜負 陶瓷 池子 殷切 麥克 賀卡 莫非 林園 林內 林口 林森 周轉 江翠 胡椒 梁柱 楊桃 曾文 孫子 羅列 羅斯 蕭條 莊園 葉綠 徐徐 賴床 鍾愛 游泳 游客 盧森 方塊 宋朝 杜鵑 侯硐 卓蘭 蔣公 姚明 陳列 陳述 陳舊 林立 黃金 黃麻 張開 張數 李家 王牌 吳郭 劉海 蔡司 楊柳 許多 鄭重 謝謝 謝絕 郭家 洪荒 邱比 廖化 徐家 周到 葉菜 蘇澳 呂洞 江湖 何況 蕭邦 羅馬 高興 潘朵 簡介 朱紅 鍾情 彭湃 游戲 詹姆 胡亂 施打 沈重 余額 盧比 梁上 趙氏 魏晉 孫中 戴帽 范特 方法 方形 宋代 鄧麗 杜拜 傅達 侯鳥 曹魏 薛丁 阮囊 馬來 董座 唐朝 藍天 石頭 蔣介 古代 紀律 姚黃 連鎖 馮京 歐洲 程度 湯圓 田野 康乃 姜黃 白金 汪汪 鄒族 尤加 巫婆 鐘樓 黎巴 龔氏 嚴格 韓式 袁大 金桔 童年 陸地 夏天 柳橙 邵族 錢幣 伍佰 倪氏 譚氏 熊熊 任務 甘蔗 秦朝 顧客 毛衣 章魚 史料 官員 萬能 俞氏 雷雨 饒舌 闕氏 崔氏 尹氏 孔雀 辛香 武術 陶藝 段時 龍蝦 韋氏 葛藤 池塘 孟子 褚氏 殷紅 麥片 賀年 賈伯 傅立 侯孝 萬用 甘草 朱古 包包").split(" "));
+  // 結尾是這些字的通常是地名、商品、物品
+  const NOT_NAME_END = "色店區市路街館包袋盒櫃架皂油桔用款系列號樓門倉鎮鄉村里縣台組課部板片布線紙巾杯碗盤桶箱瓶罐".split("");
 
   // ---------- 小工具 ----------
   const chAt = (s, k) => (k < 0 || k >= s.length ? "" : s[k]);
@@ -501,15 +510,27 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
         const needColon = !(lb === "姓名" || lb.endsWith("姓名"));
         let colon = false;
         while (inSet(chAt(s, k), " 　")) k++;
-        if (inSet(chAt(s, k), ":：")) { colon = true; k++; }
+        if (inSet(chAt(s, k), ":：【[「(（")) { colon = true; k++; }
         while (inSet(chAt(s, k), " 　")) k++;
-        if (colon || !needColon) {
+        // 沒有冒號：只有「收件人、會員…」這些，而且後面要像人名（常見姓氏開頭）
+        const loose = !colon && needColon && NAME_LABELS_NOCOLON.includes(lb) && isSurname(chAt(s, k)) &&
+                      !NOT_NAME.has(s.substr(k, 2)) && "OＯ*".indexOf(chAt(s, k + 1)) < 0;
+        // 有冒號但標籤不是「姓名」類（例如「客戶：」「會員：」）→ 後面也要像人名，避免把「客戶：請問」當名字
+        const strict = colon && needColon && !(isSurname(chAt(s, k)) && !NOT_NAME.has(s.substr(k, 2)));
+        // 「姓名」後面沒有冒號（例如「用姓名和手機查」）→ 也要像人名
+        const bare = !colon && !needColon && !(isSurname(chAt(s, k)) && !NOT_NAME.has(s.substr(k, 2)));
+        if ((colon && !strict) || (!needColon && !bare) || loose) {
           let e = k;
           while (e < s.length && isCJK(s[e]) && e - k < 5) e++;
           let n = e - k;
           if (n >= 2) {
             if (n === 5) n = 3; else if (n > 4) n = 3;
-            const nm = s.substr(k, n), m = maskOneName(nm);
+            const nm = s.substr(k, n);
+            // 不算名字：常見用詞開頭、或後面緊接冒號（範本文字「收件人姓名：聯絡電話：」）
+            const tail = s.substr(k + n, 3);
+            const okName = !/^(姓名|名字|確認|資料|電話|地址|手機|不在|已經|表示|說|要求|聯絡|收件|若|如|請|您|的|為|是|並|及|或|與|和)/.test(nm) &&
+                           !/^[\u3400-\u9fff]{0,2}[:：]/.test(tail);
+            const m = okName ? maskOneName(nm) : nm;
             if (m !== nm) s = s.slice(0, k) + m + s.slice(k + n);
           }
         }
@@ -538,6 +559,31 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     return s;
   }
 
+  // ---------- v5：句子裡的人名 ----------
+  const isSurname = ch => ch.length === 1 && SURNAMES.indexOf(ch) >= 0;
+  function nameLike(w) {               // 2～4 個中文字、像人名
+    if (w.length < 2 || w.length > 4 || !/^[\u3400-\u9fff]+$/.test(w)) return false;
+    if (!isSurname(w[0]) || NOT_NAME.has(w.slice(0, 2)) || NOT_NAME_END.indexOf(w[w.length - 1]) >= 0) return false;
+    if (/(先生|小姐|女士|太太)$/.test(w)) return false;
+    return true;
+  }
+  // 「261212MGWNE8UV-1-陳沛錡-2114996494」：夾在訂單號、單號中間的名字
+  function maskHyphenNames(s) {
+    return s.replace(/([A-Za-z0-9]-)([\u3400-\u9fff]{2,4})(?=-[A-Za-z0-9])/g, (m, pre, nm) => nameLike(nm) ? pre + maskOneName(nm) : m);
+  }
+  // 單獨一行的名字（署名），而且前一行或後一行有電話、地址或 Email
+  function maskNameLines(s) {
+    if (s.indexOf("\n") < 0) return s;
+    const lines = s.split("\n");
+    const hasContact = ln => ln != null && (/[0-9*]{6,}|[0-9]{2,4}-[0-9*]{3,}|@/.test(ln) || /(路|街|大道|段|巷|號)/.test(ln));
+    return lines.map((ln, i) => {
+      const t = ln.trim();
+      if (!nameLike(t)) return ln;
+      if (!hasContact(lines[i - 1]) && !hasContact(lines[i + 1])) return ln;
+      return ln.replace(t, maskOneName(t));
+    }).join("\n");
+  }
+
   // ---------- 一段文字（問題描述、備註、Word 段落、PDF 行）----------
   // pairs：同一列的「原始 → 遮過」姓名、地址、帳號
   function maskFreeText(s, pairs, opts) {
@@ -545,7 +591,9 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     let ns = s;
     for (const [a, b] of pairs || []) ns = ns.split(a).join(b);
     ns = maskLeadingAccounts(ns);
-    if (opts && opts.labels) ns = maskLabeledNames(ns);
+    ns = maskLabeledNames(ns);          // v5：Excel 文字欄位也檢查「會員：」「收件人」後面的名字
+    ns = maskHyphenNames(ns);           // v5：訂單號-姓名-單號
+    ns = maskNameLines(ns);             // v5：單獨一行的署名
     ns = maskLabeledAccounts(ns);
     if (ns.indexOf("@") >= 0) ns = maskEmail(ns);
     if (hasDigit(ns)) {
@@ -621,6 +669,15 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     }
     return false;
   }
+  // 前後不接中文字、姓氏開頭的 2～3 個字（例如「另一位代收是 王大同 謝謝」）
+  function hasLooseName(s) {
+    const re = /[\u3400-\u9fff]+/g; let m;          // 整段連續的中文字
+    while ((m = re.exec(s))) {
+      const w = m[0];
+      if (w.length >= 2 && w.length <= 3 && nameLike(w) && w.indexOf("O") < 0) return true;
+    }
+    return false;
+  }
   function residualReasons(s) {
     if (typeof s !== "string" || s.length < 4) return "";
     const r = [];
@@ -632,12 +689,13 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     if (maskIdInText(s) !== s) r.push("身分證");
     if (looksLikeAddress(s)) r.push("地址");
     if (hasLooseAccount(s)) r.push("英數帳號?");
+    if (hasLooseName(s)) r.push("疑似姓名?");
     return r.join("、");
   }
 
   const api = { T, TYPE_LABEL, colType, maskOneName, maskName, maskEmail, maskAddressCol, maskAccountCol,
     maskPhonesInText, maskIdCol, maskIdInText, maskLeadingAccounts, maskAddressInText, maskBankInText,
-    maskBirthdayInText, maskPlateInText, maskLineInText, maskLabeledNames, maskLabeledAccounts, maskFreeText, maskTyped,
+    maskBirthdayInText, maskPlateInText, maskLineInText, maskLabeledNames, maskLabeledAccounts, maskHyphenNames, maskNameLines, nameLike, maskFreeText, maskTyped,
     pairsFrom, residualReasons, looksLikeAddress, isSkipWord };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.PII = api;
@@ -981,6 +1039,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 // 規則說明卡片
 const RULES = [
   ["姓名（中文）", "保留頭尾，中間改 O", "陳小娟 → <em>陳O娟</em>、歐陽小明 → <em>歐OO明</em>"],
+  ["句子裡的人名", "「會員：」「收件人」後面、訂單號中間、單獨一行的署名", "原收件人傅宜敏 → <em>傅O敏</em>、-1-陳沛錡-211… → <em>陳O錡</em>"],
   ["蝦皮帳號", "最後 3 碼改 ***", "jongjuan → <em>jongj***</em>"],
   ["手機／市話", "遮中間", "0912-345-678 → <em>0912-***-678</em>"],
   ["Email", "@ 前面 3 碼改 ***", "tina123@gmail.com → <em>tina***@gmail.com</em>"],
@@ -990,7 +1049,7 @@ const RULES = [
   ["生日", "只留年份", "生日：1967-05-12 → <em>1967-**-**</em>"],
   ["車牌", "留前 2 碼和最後 2 碼", "ABC-1234 → <em>AB*-**34</em>"],
   ["LINE ID", "最後 3 碼改 ***", "LINE ID: winnie_0512 → <em>winnie_0***</em>"],
-  ["不會被誤改", "訂單號、日期、單號、0800 客服、公司匯款帳號", "TM261026UA00RP、11月21號、0800-123-456"],
+  ["不會被誤改", "訂單號、託運單號、日期、0800 客服、公司匯款帳號", "TM261026UA00RP、2114996494、11月21號、0800-123-456"],
 ];
 $("ruleGrid").innerHTML = RULES.map(([t, d, e]) => `<div class="rule"><b>${t}</b>${d}<code>${e}</code></div>`).join("");
 
