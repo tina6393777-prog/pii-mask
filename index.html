@@ -76,6 +76,21 @@ td.why{color:var(--acc);white-space:nowrap}
 .pw button{background:var(--acc);color:#fff}
 .pw button.skip{background:transparent;color:var(--soft);border:1px solid var(--line)}
 .pw label{color:var(--soft);font-size:14px}
+.dl button{background:var(--acc);color:#fff}
+.pv{margin-top:18px}
+.pv h4{margin:0 0 4px;font-size:16px}
+.pv p{margin:0 0 10px;color:var(--soft);font-size:14px}
+.pvbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;font-size:14px}
+.pvbar button{background:transparent;color:var(--ink);border:1px solid var(--line);padding:8px 14px}
+.pvbar button:disabled{opacity:.4;cursor:default}
+.stage{position:relative;max-width:820px;border:1px solid var(--line);cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none}
+.stage img{display:block;width:100%;pointer-events:none}
+.stage button{position:absolute;padding:0;min-height:0;border-radius:0}
+.stage .sug{background:rgba(224,17,95,.08);border:2px dashed var(--acc);cursor:pointer}
+.stage .sug:hover{background:rgba(224,17,95,.25)}
+.stage .man{background:#000;border:0;cursor:pointer}
+.stage .man:hover{outline:2px solid var(--acc)}
+.stage .draw{position:absolute;background:rgba(0,0,0,.55);outline:1px solid #000;pointer-events:none}
 .clear{background:transparent;color:var(--soft);border:1px solid var(--line)}
 </style>
 <main class="wrap">
@@ -99,21 +114,22 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
 </style>
 <section class="rules wrap">
   <h2>會遮哪些個資</h2>
-  <p>姓名、手機、地址、Email 的格式跟 Excel 巨集版（個資去敏工具 v5、報表工具 v3.2）相同。Excel 會依欄位標題判斷「姓名、電話、Email、地址、帳號、身分證」欄，其他欄位當一般文字檢查。</p>
+  <p>姓名、手機、地址、Email 的遮法跟 Excel 巨集版（個資去敏工具 v5、報表工具 v3.2）相同。Excel 會依欄位標題判斷「姓名、電話、Email、地址、帳號、身分證」欄，其他欄位當一般文字檢查。</p>
   <div class="grid" id="ruleGrid"></div>
   <div class="limits">
     <h3>使用前請知道</h3>
     <ul>
       <li>工具只能遮掉「有規則可循」的個資，沒辦法保證 100%，跑完請看檢查清單、抽查幾筆。</li>
-      <li>有密碼的檔案：放進來後會請你輸入密碼，在這台電腦的瀏覽器裡解開，密碼不會上傳、也不會存檔。<b>去敏後下載的檔案沒有密碼</b>，需要的話請自己再加。舊版 .xls 有密碼的請先另存成 .xlsx。</li>
-      <li>Excel：去敏後的檔案會另存成 .xlsx，<b>原本的顏色、框線、公式格式不會保留</b>（要保留格式請用 Excel 巨集版）。.xlsm 的巨集也不會帶過去。</li>
-      <li>Word：只支援 .docx（舊的 .doc 請先另存成 .docx）。被改短的段落（例如地址）會變成同一種字型樣式；有疑慮的段落標黃底。</li>
+      <li>有密碼的檔案：放進來後會請你輸入密碼，在這台電腦的瀏覽器裡解開，密碼不會上傳、也不會存檔。<b>去敏後下載的檔案（包含檢查清單）會用同一組密碼加密回去</b>；原本沒密碼的檔案，下載也不會有密碼。舊版 .xls 有密碼的請先另存成 .xlsx。</li>
+      <li>Excel：.xlsx、.xlsm 會<b>保留原本的框線、合併儲存格、字型、圖片、公式和巨集</b>，只改有個資的格子。舊版 .xls 只能保留文字，請先另存成 .xlsx。檢查清單是另外一個檔案，不會放進去敏檔裡。</li>
+      <li>Word：只支援 .docx（舊的 .doc 請先另存成 .docx）。字型、表格、圖片都照原樣保留，有疑慮的地方列在檢查清單。</li>
       <li>PDF：個資蓋黑框後整頁轉成圖片，所以輸出檔的文字不能再選取、搜尋。掃描檔（整頁是圖片）認不出字，會列在檢查清單。</li>
+      <li>簽名、印章、照片：這些是圖片，工具看不懂，會列在檢查清單提醒你。PDF 可以在預覽畫面用滑鼠框選，自己蓋黑框；Word 請先另存成 PDF 再處理。</li>
       <li>句子裡的人名：「姓名：」「會員：」「收件人」後面、夾在訂單號中間、單獨一行的署名會自動遮；其他寫法（例如「麻煩王大同簽收」）抓不到，檢查清單會列出「疑似姓名」請你確認。</li>
     </ul>
   </div>
 </section>
-<footer class="wrap">個資去敏工具 網頁版 v4（2026/12/29）・網頁已設定禁止對外連線，檔案內容不會離開這台電腦。</footer>
+<footer class="wrap">個資去敏工具 網頁版 v7（2026/12/29）・網頁已設定禁止對外連線，檔案內容不會離開這台電腦。</footer>
 
 <script>
 // ================================================================
@@ -176,6 +192,7 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     if (!h) return T.TEXT;
     // v4：像句子的內容不是標題（例如「…已請改投信箱並協助出場」），當一般文字處理
     const core = h.replace(/[(（【\[].*?[)）】\]]/g, "");
+    if (/[:：]./.test(core)) return T.TEXT;               // 「TEL： N/A」「姓名：王小明」是內容，不是標題
     if (core.length > 12 || /[0-9]{5}/.test(h) || /[。！？!?$]/.test(core)) return T.TEXT;
     const any = list => list.split("|").some(k => h.indexOf(k.toUpperCase()) >= 0);
     if (any(KW.staff)) return T.TEXT;
@@ -650,11 +667,16 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     }).join("\n");
   }
 
+  const isCorpInfo = s => /有限公司/.test(s) && /網址|www\.|服務專線|免付費|客服專線|客服電話/i.test(s) && !/收件|寄件|姓名|客戶|會員/.test(s);
+  const maskMobilesOnly = s => s.replace(/(^|[^0-9A-Za-z*])(09[0-9]{2}-?[0-9]{3}-?[0-9]{3})(?![0-9])/g, (m, p, t) => p + maskPhoneToken(t, false));
+
   // ---------- 一段文字（問題描述、備註、Word 段落、PDF 行）----------
   // pairs：同一列的「原始 → 遮過」姓名、地址、帳號
   function maskFreeText(s, pairs, opts) {
     if (typeof s !== "string" || s.length < 2) return { text: s, check: false };
     let ns = s;
+    // 表頭的公司資訊（公司名稱＋網址或服務專線）是公開資料，地址、市話不遮
+    if (isCorpInfo(s)) return { text: maskMobilesOnly(s), check: false };
     for (const [a, b] of pairs || []) ns = ns.split(a).join(b);
     ns = maskLeadingAccounts(ns);
     ns = maskLabeledNames(ns);          // v5：Excel 文字欄位也檢查「會員：」「收件人」後面的名字
@@ -752,6 +774,7 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
       const w = m[0];
       const pv = chAt(s, m.index - 1), pv2 = s.slice(Math.max(0, m.index - 3), m.index).toUpperCase();
       if (/[0-9０-９]/.test(pv) || /CS-?$|CS－$/.test(pv2)) continue;              // 「8張訂單」、同仁「CS林小華」
+      if (/^[ 　\n]*(承辦|處理|值機|經辦|服務|客服)?人員/.test(s.slice(m.index + w.length))) continue;   // 「程高 承辦人員」是欄位名稱
       if (w.length >= 2 && w.length <= 3 && nameLike(w) && w.indexOf("O") < 0) return true;
     }
     return false;
@@ -765,7 +788,7 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     if (hasDigitRun(t, 10, 10, "09")) r.push("手機");
     if (hasDigitRun(t, 14, 16, "")) r.push("長數字(帳號?)");
     if (maskIdInText(s) !== s) r.push("身分證");
-    if (looksLikeAddress(s)) r.push("地址");
+    if (looksLikeAddress(s) && !isCorpInfo(s)) r.push("地址");
     if (hasLooseAccount(s)) r.push("英數帳號?");
     if (hasLooseName(s)) r.push("疑似姓名?");
     return r.join("、");
@@ -794,7 +817,7 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
   // ---------------- Excel ----------------
   // 傳入 SheetJS 的 workbook，直接修改，回傳 { checklist, report }
   function processWorkbook(wb, XLSX) {
-    const checklist = [], report = [];
+    const checklist = [], report = [], edits = {};
     for (const name of wb.SheetNames) {
       if (name === CHECK_SHEET) continue;
       const ws = wb.Sheets[name];
@@ -833,24 +856,24 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
           const ty = types[c];
           if (ty <= 0) continue;
           const a = addr(r, c), cl = ws[a];
-          if (!cl || cl.f || cl.v == null || cl.t === "d" || cl.t === "b" || cl.t === "e") continue;
+          if (!cl || cl.v == null || cl.t === "d" || cl.t === "b" || cl.t === "e") continue;
           const res = P.maskTyped(cl.v, ty);
-          if (res.changed) { ws[a] = { t: "s", v: res.text }; cnt[c] = (cnt[c] || 0) + 1; pairs.push(...P.pairsFrom(cl.v, ty)); }
+          if (res.changed) { (edits[name] = edits[name] || {})[a] = { from: String(cl.v), to: res.text }; ws[a] = { t: "s", v: res.text }; cnt[c] = (cnt[c] || 0) + 1; pairs.push(...P.pairsFrom(cl.v, ty)); }
           if (res.check) { chk[c] = (chk[c] || 0) + 1; flagged[c] = ty === T.ADDRESS ? "地址找不到路名" : "電話格式特殊"; }
         }
         // 第 2 輪：文字欄位
         for (let c = rg.s.c; c <= rg.e.c; c++) {
           if (types[c] !== T.TEXT) continue;
           const a = addr(r, c), cl = ws[a];
-          if (!cl || cl.f || cl.t !== "s" || typeof cl.v !== "string") continue;
+          if (!cl || cl.t !== "s" || typeof cl.v !== "string") continue;
           const res = P.maskFreeText(cl.v, pairs);
-          if (res.text !== cl.v) { ws[a] = { t: "s", v: res.text }; txtDone++; }
+          if (res.text !== cl.v) { (edits[name] = edits[name] || {})[a] = { from: cl.v, to: res.text }; ws[a] = { t: "s", v: res.text }; txtDone++; }
         }
         // 第 3 輪：檢查有沒有漏網的
         for (let c = rg.s.c; c <= rg.e.c; c++) {
           if (types[c] === T.SKIP) continue;
           const a = addr(r, c), cl = ws[a];
-          const v = cl && typeof cl.v === "string" && !cl.f ? cl.v : "";
+          const v = cl && typeof cl.v === "string" ? cl.v : "";
           const why = [flagged[c], P.residualReasons(v)].filter(Boolean).join("、");
           if (why) checklist.push({ sheet: name, addr: a, why, text: clip(v) });
         }
@@ -863,18 +886,145 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
       if (txtDone) cols.push(`文字欄位 → 處理 ${txtDone} 格`);
       report.push({ sheet: name, header: hdr >= 0 ? hdr + 1 : null, lines: cols });
     }
-    return { checklist, report };
+    return { checklist, report, edits };
+  }
+
+  // ---------------- Excel（保留格式）----------------
+  // .xlsx／.xlsm 其實是一包 XML：只改有個資的儲存格，框線、合併、字型、圖片、欄寬、公式都不動
+  async function patchXlsx(buf, edits, JSZip, checklist) {
+    const S = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+    const zip = await JSZip.loadAsync(buf);
+    const parse = async p => {
+      const d = new DOMParser().parseFromString(await zip.file(p).async("string"), "application/xml");
+      if (d.getElementsByTagName("parsererror").length) throw new Error("檔案內容讀不懂：" + p);
+      return d;
+    };
+    const save = (p, d) => zip.file(p, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' + new XMLSerializer().serializeToString(d).replace(/^<\?xml[^>]*\?>\s*/, ""));
+    const tags = (n, t) => Array.from(n.getElementsByTagNameNS("*", t));
+    const kid = (n, t) => Array.from(n.childNodes).filter(x => x.nodeType === 1 && x.localName === t);
+    const clean = t => String(t).replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
+    const names = Object.keys(zip.files);
+
+    // 改過的內容「原文 → 遮過」：註解、圖表、樞紐分析的暫存資料也要一起換
+    const all = new Map();
+    for (const sh of Object.values(edits)) for (const e of Object.values(sh)) { all.set(clean(e.from), clean(e.to)); if (/^9[0-9]{8}$/.test(e.from)) all.set("0" + e.from, clean(e.to)); }
+    const maskAny = t => { const k = clean(t); return all.has(k) ? all.get(k) : P.maskFreeText(t, []).text; };
+
+    // 工作表名稱 → 檔案位置
+    const wbPath = names.find(n => /^xl\/workbook\.xml$/i.test(n)) || "xl/workbook.xml";
+    const wbDoc = await parse(wbPath), rel = {};
+    for (const r of tags(await parse("xl/_rels/workbook.xml.rels"), "Relationship")) {
+      const t = r.getAttribute("Target");
+      rel[r.getAttribute("Id")] = t.startsWith("/") ? t.slice(1) : "xl/" + t.replace(/^\.\//, "");
+    }
+    const used = new Set();
+    const sst = Object.values(rel).find(p => /sharedStrings/i.test(p)), sstDoc = sst && zip.file(sst) ? await parse(sst) : null;
+    const sis = sstDoc ? kid(sstDoc.documentElement, "si") : [];
+    let left = Object.values(edits).reduce((n, e) => n + Object.keys(e).length, 0);
+    for (const sh of tags(wbDoc, "sheet")) {
+      const id = Array.from(sh.attributes).find(a => a.localName === "id" && a.prefix), path = id && rel[id.value];
+      if (!path || !zip.file(path) || !/worksheets\//.test(path)) continue;
+      const doc = await parse(path), ed = edits[sh.getAttribute("name")] || {};
+      let changed = false, rn = 0;
+      for (const row of tags(doc, "row")) {
+        rn = +row.getAttribute("r") || rn + 1;
+        let cn = -1;
+        for (const c of kid(row, "c")) {
+          const ref = c.getAttribute("r");
+          cn = ref ? XLSX.utils.decode_cell(ref).c : cn + 1;
+          const e = ed[XLSX.utils.encode_cell({ r: rn - 1, c: cn })];
+          if (e) {
+            changed = true; left--;
+            const f = kid(c, "f")[0], v0 = kid(c, "v")[0];
+            const rich = !f && (c.getAttribute("t") === "s" && v0 ? sis[+v0.textContent] : kid(c, "is")[0]);
+            const runs = rich ? kid(rich, "r") : [], rt = runs.map(r => kid(r, "t").map(t => t.textContent).join(""));
+            while (c.firstChild) c.removeChild(c.firstChild);
+            if (f) {                                          // 公式保留，只遮算出來的結果
+              c.setAttribute("t", "str"); c.appendChild(f);
+              const v = doc.createElementNS(S, "v"); v.textContent = clean(e.to); c.appendChild(v);
+            } else {
+              c.setAttribute("t", "inlineStr");
+              const is = doc.createElementNS(S, "is");
+              const put = (box, v) => { const t = doc.createElementNS(S, "t"); t.setAttributeNS(XMLNS, "xml:space", "preserve"); t.textContent = v; box.appendChild(t); };
+              if (runs.length > 1 && clean(rt.join("")) === clean(e.from)) {      // 同一格有好幾種字型、顏色：照原樣留著
+                spread(rt, clean(e.to)).forEach((v, i) => {
+                  if (!v) return;
+                  const r = doc.createElementNS(S, "r"), pr = kid(runs[i], "rPr")[0];
+                  if (pr) r.appendChild(doc.importNode(pr, true));
+                  put(r, v); is.appendChild(r);
+                });
+              } else put(is, clean(e.to));
+              c.appendChild(is);
+            }
+          } else if (c.getAttribute("t") === "s") { const v = kid(c, "v")[0]; if (v) used.add(+v.textContent); }
+        }
+      }
+      for (const h of tags(doc, "hyperlink")) for (const k of ["display", "tooltip"]) if (h.getAttribute(k)) { const m = maskAny(h.getAttribute(k)); if (m !== h.getAttribute(k)) { h.setAttribute(k, m); changed = true; } }
+      for (const k of ["oddHeader", "oddFooter", "evenHeader", "evenFooter", "firstHeader", "firstFooter"]) for (const h of tags(doc, k)) { const m = maskAny(h.textContent); if (m !== h.textContent) { h.textContent = m; changed = true; } }
+      if (changed) save(path, doc);
+    }
+    if (left) throw new Error("有儲存格找不到位置");
+
+    // 共用文字表：沒有儲存格在用的文字（包含剛剛遮掉的原文）全部清空，避免原文藏在檔案裡
+    if (sstDoc) {
+      const doc = sstDoc;
+      sis.forEach((si, i) => {
+        if (used.has(i)) return;
+        while (si.firstChild) si.removeChild(si.firstChild);
+        si.appendChild(doc.createElementNS(S, "t"));
+      });
+      save(sst, doc);
+    }
+
+    // 其他藏文字的地方：註解、文字方塊、圖表、樞紐分析、表格欄名、外部連結
+    for (const p of names.filter(n => /^xl\/(comments|threadedComments|drawings|charts|diagrams|pivotCache|tables|externalLinks)[^_]*\.(xml|vml)$/i.test(n) && !/_rels\//.test(n))) {
+      if (/\.vml$/i.test(p)) continue;
+      const doc = await parse(p); let changed = false;
+      const groups = [...tags(doc, "p").filter(x => tags(x, "t").length).map(x => tags(x, "t")), ...tags(doc, "text").filter(x => tags(x, "t").length || x.childNodes.length).map(x => tags(x, "t").length ? tags(x, "t") : [x])];
+      const seen = new Set(groups.flat());
+      for (const t of [...tags(doc, "v"), ...tags(doc, "t")]) if (!seen.has(t) && !t.children.length) groups.push([t]);
+      for (const g of groups) {
+        const o = g.map(t => t.textContent).join(""), m = maskAny(o);
+        if (m === o) continue;
+        changed = true; g.forEach((t, i) => { t.textContent = i ? "" : m; });
+      }
+      for (const e of tags(doc, "*")) for (const k of (/pivotCache/.test(p) ? ["v"] : /tables/.test(p) ? ["name"] : /drawings/.test(p) ? ["descr", "title"] : [])) {
+        const o = e.getAttribute(k); if (!o) continue;
+        const m = maskAny(o); if (m === o) continue;
+        changed = true;
+        if (/pivotCache/.test(p) && e.localName === "n") { const n = doc.createElementNS(S, "s"); n.setAttribute("v", m); e.replaceWith(n); }
+        else e.setAttribute(k, m);
+      }
+      if (changed) save(p, doc);
+    }
+    // 超連結裡的 Email、電話
+    for (const p of names.filter(n => /^xl\/worksheets\/_rels\//.test(n) && zip.file(n))) {
+      const doc = await parse(p); let changed = false;
+      for (const r of tags(doc, "Relationship")) { const t = r.getAttribute("Target") || ""; if (/^(mailto|tel):/i.test(t)) { r.setAttribute("Target", "mailto:"); changed = true; } }
+      if (changed) save(p, doc);
+    }
+    // 檔案屬性裡的作者
+    if (zip.file("docProps/core.xml")) {
+      const x = await zip.file("docProps/core.xml").async("string");
+      zip.file("docProps/core.xml", x.replace(/(<dc:creator[^>]*>)[\s\S]*?(<\/dc:creator>)/, "$1$2").replace(/(<cp:lastModifiedBy[^>]*>)[\s\S]*?(<\/cp:lastModifiedBy>)/, "$1$2"));
+    }
+    // 工具看不懂、需要人工看的東西
+    const nImg = names.filter(n => /^xl\/media\/.+/.test(n)).length;
+    if (nImg) checklist.push({ sheet: "整份檔案", addr: "圖片", why: `有 ${nImg} 張圖片`, text: "可能是商標、簽名、印章或截圖，工具看不懂圖片內容，請打開檔案確認" });
+    if (names.some(n => /^xl\/embeddings\/.+/.test(n))) checklist.push({ sheet: "整份檔案", addr: "內嵌檔案", why: "有內嵌檔案", text: "工具不會處理嵌在裡面的檔案，請確認或刪除" });
+    if (names.some(n => /vbaProject\.bin$/i.test(n))) checklist.push({ sheet: "整份檔案", addr: "巨集", why: "有巨集", text: "巨集原樣保留，工具不會檢查程式碼內容" });
+    return zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
   }
 
   // 把檢查清單加成一個新分頁（儲存格位址可以點）
-  function addChecklistSheet(wb, XLSX, checklist) {
+  function addChecklistSheet(wb, XLSX, checklist, noLink) {
     const rows = [["工作表", "儲存格", "可能還有的個資", "內容（前 80 字）"]];
     if (!checklist.length) rows.push(["沒有發現疑似漏網的個資。仍建議抽查幾筆。"]);
     for (const it of checklist) rows.push([it.sheet, it.addr, it.why, it.text]);
     const ws = XLSX.utils.aoa_to_sheet(rows);
     checklist.forEach((it, i) => {
       const cl = ws[XLSX.utils.encode_cell({ r: i + 1, c: 1 })];
-      if (cl) cl.l = { Target: `#'${it.sheet.replace(/'/g, "''")}'!${it.addr}`, Tooltip: "跳到這一格" };
+      if (cl && !noLink) cl.l = { Target: `#'${it.sheet.replace(/'/g, "''")}'!${it.addr}`, Tooltip: "跳到這一格" };
     });
     ws["!cols"] = [{ wch: 16 }, { wch: 10 }, { wch: 22 }, { wch: 80 }];
     if (wb.SheetNames.includes(CHECK_SHEET)) { wb.Sheets[CHECK_SHEET] = ws; }
@@ -884,7 +1034,6 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
   // ---------------- Word (.docx) ----------------
   const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
   const XMLNS = "http://www.w3.org/XML/1998/namespace";
-  const AFTER_HIGHLIGHT = ["u", "effect", "bdr", "shd", "fitText", "vertAlign", "rtl", "cs", "em", "lang", "eastAsianLayout", "specVanish", "oMath"];
   const PART_LABEL = p => /document/.test(p) ? "內文" : /header/.test(p) ? "頁首" : /footer/.test(p) ? "頁尾" :
     /footnotes/.test(p) ? "註腳" : /endnotes/.test(p) ? "章節附註" : "註解";
 
@@ -897,31 +1046,40 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
   const textNodes = p => els(p, "t").filter(t => closest(t, "p") === p);
   const paraText = p => textNodes(p).map(t => t.textContent).join("");
 
+  // parts：原本一段一段（各有自己的字型、顏色）的文字；回傳換成 masked 之後每一段該放的文字
+  function spread(parts, masked) {
+    const orig = parts.join(""), own = [];
+    parts.forEach((t, i) => { for (let k = 0; k < t.length; k++) own.push(i); });
+    const out = parts.map(() => "");
+    if (!own.length) { if (out.length) out[0] = masked; return out; }
+    if (orig.length === masked.length) { for (let i = 0; i < masked.length; i++) out[own[i]] += masked[i]; return out; }
+    let a = 0, b = 0;
+    while (a < orig.length && a < masked.length && orig[a] === masked[a]) a++;
+    while (b < orig.length - a && b < masked.length - a && orig[orig.length - 1 - b] === masked[masked.length - 1 - b]) b++;
+    const A = orig.slice(a, orig.length - b), B = masked.slice(a, masked.length - b), n = A.length, m = B.length;
+    for (let i = 0; i < a; i++) out[own[i]] += orig[i];
+    if (n * m > 4e6) out[own[Math.min(a, own.length - 1)]] += B;
+    else {
+      const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+      for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+      let i = 0, j = 0;
+      while (j < m) {
+        if (i < n && A[i] === B[j]) { out[own[a + i]] += B[j]; i++; j++; }
+        else if (i < n && L[i + 1][j] > L[i][j + 1]) i++;
+        else { out[own[Math.min(a + i, own.length - 1)]] += B[j]; j++; }
+      }
+    }
+    for (let i = orig.length - b; i < orig.length; i++) out[own[i]] += orig[i];
+    return out;
+  }
+
   function writePara(p, masked) {
     const ts = textNodes(p);
     if (!ts.length) return;
     const orig = ts.map(t => t.textContent).join("");
     if (orig === masked) return;
-    if (orig.length === masked.length) {
-      let pos = 0;
-      for (const t of ts) { const L = t.textContent.length; t.textContent = masked.substr(pos, L); pos += L; }
-    } else {
-      ts[0].textContent = masked;
-      for (const t of ts.slice(1)) t.textContent = "";
-    }
+    spread(ts.map(t => t.textContent), masked).forEach((v, i) => { ts[i].textContent = v; });
     for (const t of ts) t.setAttributeNS(XMLNS, "xml:space", "preserve");
-  }
-
-  function highlightPara(p, doc) {
-    for (const r of els(p, "r").filter(r => closest(r, "p") === p && els(r, "t").length)) {
-      let rPr = kids(r, "rPr")[0];
-      if (!rPr) { rPr = doc.createElementNS(W, "w:rPr"); r.insertBefore(rPr, r.firstChild); }
-      for (const h of kids(rPr, "highlight")) rPr.removeChild(h);
-      const hl = doc.createElementNS(W, "w:highlight");
-      hl.setAttributeNS(W, "w:val", "yellow");
-      const before = Array.from(rPr.childNodes).find(n => n.nodeType === 1 && AFTER_HIGHLIGHT.includes(n.localName));
-      rPr.insertBefore(hl, before || null);
-    }
   }
 
   async function processDocx(data, JSZip, Parser, Serializer) {
@@ -935,6 +1093,9 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
       const doc = new Parser().parseFromString(xml, "application/xml");
       const done = new Set();
       const label = PART_LABEL(part);
+      // 圖片（簽名、印章、照片、截圖）工具看不懂，提醒使用者
+      const nImg = doc.getElementsByTagNameNS("*", "blip").length || doc.getElementsByTagNameNS("*", "imagedata").length;
+      if (nImg) checklist.push({ sheet: label, addr: "圖片", why: `有 ${nImg} 張圖片`, text: "可能是簽名、印章、照片或商標，工具看不懂圖片內容。要遮的話請先另存成 PDF 再放進來，就能用滑鼠框選" });
       let changed = false;
 
       const handle = (p, masked, check, where) => {
@@ -942,7 +1103,7 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
         if (masked !== before) { writePara(p, masked); changed = true; nPara++; }
         done.add(p);
         const why = [check ? "地址待確認" : "", P.residualReasons(masked)].filter(Boolean).join("、");
-        if (why) { highlightPara(p, doc); changed = true; checklist.push({ sheet: label, addr: where, why, text: clip(masked) }); }
+        if (why) { checklist.push({ sheet: label, addr: where, why, text: clip(masked) }); }
       };
 
       // 表格：第一列是標題時，照欄位類型處理
@@ -1007,7 +1168,7 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     const core = zip.file("docProps/core.xml");
     if (core) {
       let x = await core.async("string");
-      x = x.replace(/(<dc:creator>)[\s\S]*?(<\/dc:creator>)/, "$1$2").replace(/(<cp:lastModifiedBy>)[\s\S]*?(<\/cp:lastModifiedBy>)/, "$1$2");
+      x = x.replace(/(<dc:creator[^>]*>)[\s\S]*?(<\/dc:creator>)/, "$1$2").replace(/(<cp:lastModifiedBy[^>]*>)[\s\S]*?(<\/cp:lastModifiedBy>)/, "$1$2");
       zip.file("docProps/core.xml", x);
     }
 
@@ -1018,10 +1179,74 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
 
   // ---------------- PDF ----------------
   // 每一頁：找出個資位置 → 蓋黑框 → 整頁轉成圖片（底下的文字一起去掉）
+  // 找出這一頁的圖片、手寫註記、簽名欄位置（工具看不懂圖片，要請人確認）
+  // 回傳 [{x,y,w,h}]，都是佔整頁的比例（0～1）；full 代表幾乎整頁都是圖片（掃描檔）
+  async function findImages(page, vp1, pdfjsLib) {
+    const O = pdfjsLib.OPS, mul = pdfjsLib.Util.transform, out = [];
+    let full = false;
+    const add = (xs, ys) => {
+      const [ax, ay, bx, by] = vp1.convertToViewportRectangle([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]);
+      const x0 = Math.max(0, Math.min(ax, bx) / vp1.width), x1 = Math.min(1, Math.max(ax, bx) / vp1.width);
+      const y0 = Math.max(0, Math.min(ay, by) / vp1.height), y1 = Math.min(1, Math.max(ay, by) / vp1.height);
+      const w = x1 - x0, h = y1 - y0;
+      if (w * vp1.width < 12 || h * vp1.height < 8) return;           // 太小的（框線、圖示）不算
+      if (w * h > 0.6) { full = true; return; }
+      if (!out.some(o => Math.abs(o.x - x0) + Math.abs(o.y - y0) + Math.abs(o.w - w) + Math.abs(o.h - h) < 0.01)) out.push({ x: x0, y: y0, w, h });
+    };
+    const unit = m => add([m[4], m[4] + m[0], m[4] + m[2], m[4] + m[0] + m[2]], [m[5], m[5] + m[1], m[5] + m[3], m[5] + m[1] + m[3]]);
+    const ops = await page.getOperatorList();
+    let m = [1, 0, 0, 1, 0, 0], skip = false; const st = [];
+    ops.fnArray.forEach((fn, i) => {
+      const a = ops.argsArray[i];
+      if (fn === O.beginAnnotation) { skip = true; return; }
+      if (fn === O.endAnnotation) { skip = false; return; }
+      if (skip) return;                                               // 註記改用下面的位置
+      if (fn === O.save) st.push(m);
+      else if (fn === O.restore) m = st.pop() || m;
+      else if (fn === O.transform) m = mul(m, a);
+      else if (fn === O.paintFormXObjectBegin) { st.push(m); if (a && a[0]) m = mul(m, a[0]); }
+      else if (fn === O.paintFormXObjectEnd) m = st.pop() || m;
+      else if ([O.paintImageXObject, O.paintInlineImageXObject, O.paintImageMaskXObject].includes(fn)) unit(m);
+      else if (fn === O.paintImageXObjectRepeat || fn === O.paintImageMaskXObjectRepeat) {
+        const pos = a[a.length - 1], sx = a[1], sy = fn === O.paintImageXObjectRepeat ? a[2] : a[4];
+        if (pos && pos.length) for (let k = 0; k < pos.length; k += 2) unit(mul(m, [sx, 0, 0, sy, pos[k], pos[k + 1]]));
+      }
+    });
+    for (const an of await page.getAnnotations())
+      if (["Ink", "Stamp"].includes(an.subtype) || (an.subtype === "Widget" && an.fieldType === "Sig"))
+        add([an.rect[0], an.rect[2]], [an.rect[1], an.rect[3]]);
+    return { list: out, full };
+  }
+
+  // 每頁影像＋手動黑框 → PDF。黑框直接畫進圖片裡，底下的內容不會留在檔案
+  async function buildPdf(pages, jsPDFCtor, password) {
+    let out = null; const locked = [];
+    for (const pg of pages) {
+      let src = pg.img;
+      if (pg.boxes.length) {
+        const im = new Image(); im.src = pg.img; await im.decode();
+        const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight;
+        const x = c.getContext("2d"); x.drawImage(im, 0, 0); x.fillStyle = "#000";
+        for (const b of pg.boxes) {
+          const l = Math.floor(b.x * c.width), t = Math.floor(b.y * c.height);
+          x.fillRect(l, t, Math.ceil((b.x + b.w) * c.width) - l, Math.ceil((b.y + b.h) * c.height) - t);
+        }
+        src = c.toDataURL("image/jpeg", 0.92); c.width = c.height = 0;
+      }
+      if (password) { locked.push({ src, w: pg.w, h: pg.h, pw: pg.pw, ph: pg.ph }); continue; }
+      const o = pg.w > pg.h ? "l" : "p";
+      if (!out) out = new jsPDFCtor({ orientation: o, unit: "pt", format: [pg.w, pg.h], compress: true });
+      else out.addPage([pg.w, pg.h], o);
+      out.addImage(src, "JPEG", 0, 0, pg.w, pg.h);
+    }
+    return password ? OfficeCrypt.lockedPdf(locked, password) : new Uint8Array(out.output("arraybuffer"));
+  }
+
   async function processPdf(data, pdfjsLib, jsPDFCtor, onProgress, password) {
     const pdf = await pdfjsLib.getDocument({ data, password, isEvalSupported: false }).promise;
     const checklist = [], report = [];
-    let out = null, nBox = 0, nScan = 0;
+    const pages = [];
+    let nBox = 0, nScan = 0, nImg = 0;
     const SCALE = 2;
 
     for (let pn = 1; pn <= pdf.numPages; pn++) {
@@ -1038,8 +1263,12 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
       const items = tc.items.filter(it => typeof it.str === "string" && it.str.length && it.transform);
       if (!items.some(it => it.str.trim())) {
         nScan++;
-        checklist.push({ sheet: "PDF", addr: `第 ${pn} 頁`, why: "這頁沒有文字（可能是掃描檔），無法自動去敏", text: "" });
+        checklist.push({ sheet: "PDF", addr: `第 ${pn} 頁`, why: "這頁沒有文字（可能是掃描檔），無法自動去敏", text: "請在下面的預覽用滑鼠框選要遮的地方" });
       }
+      const imgs = await findImages(page, vp1, pdfjsLib);
+      nImg += imgs.list.length;
+      if (imgs.list.length) checklist.push({ sheet: "PDF", addr: `第 ${pn} 頁`, why: `有 ${imgs.list.length} 張圖片`, text: "可能是簽名、印章、照片或商標，工具看不懂圖片內容，請在下面的預覽確認要不要遮" });
+      else if (imgs.full && items.some(it => it.str.trim())) checklist.push({ sheet: "PDF", addr: `第 ${pn} 頁`, why: "整頁是圖片", text: "自動遮的位置可能不準，請在下面的預覽確認" });
 
       // 依高度分行，同一行依左右排
       const fs = it => Math.hypot(it.transform[2], it.transform[3]) || it.height || 10;
@@ -1101,17 +1330,14 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
         if (why) checklist.push({ sheet: "PDF", addr: `第 ${pn} 頁`, why, text: clip(masked) });
       }
 
-      const w = vp1.width, h = vp1.height, orient = w > h ? "l" : "p";
-      if (!out) out = new jsPDFCtor({ orientation: orient, unit: "pt", format: [w, h], compress: true });
-      else out.addPage([w, h], orient);
-      out.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, w, h);
+      pages.push({ img: canvas.toDataURL("image/jpeg", 0.92), w: vp1.width, h: vp1.height, pw: canvas.width, ph: canvas.height, images: imgs.list, boxes: [] });
       canvas.width = canvas.height = 0;
     }
-    report.push({ sheet: "PDF", header: null, lines: [`共 ${pdf.numPages} 頁，蓋了 ${nBox} 個黑框`, nScan ? `${nScan} 頁沒有文字（可能是掃描檔）` : "每一頁都已轉成圖片，原本的文字不會留在檔案裡"] });
-    return { bytes: new Uint8Array(out.output("arraybuffer")), checklist, report };
+    report.push({ sheet: "PDF", header: null, lines: [`共 ${pdf.numPages} 頁，自動蓋了 ${nBox} 個黑框`, ...(nImg ? [`找到 ${nImg} 張圖片，請看預覽確認`] : []), nScan ? `${nScan} 頁沒有文字（可能是掃描檔）` : "每一頁都已轉成圖片，原本的文字不會留在檔案裡"] });
+    return { pages, checklist, report };
   }
 
-  const api = { processWorkbook, addChecklistSheet, processDocx, processPdf, CHECK_SHEET };
+  const api = { processWorkbook, patchXlsx, addChecklistSheet, processDocx, processPdf, buildPdf, CHECK_SHEET };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.PIIFiles = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
@@ -1161,7 +1387,7 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     if (u.length < 512 || !same(u, [0xD0, 0xCF, 0x11, 0xE0], 4)) return null;
     let c; try { c = CFB.read(u, { type: "array" }); } catch { return null; }
     const i = CFB.find(c, "EncryptionInfo"), p = CFB.find(c, "EncryptedPackage");
-    return i && p ? { info: Uint8Array.from(i.content), pkg: Uint8Array.from(p.content) } : null;
+    return i && p ? { cfb: u.slice(0), info: Uint8Array.from(i.content), pkg: Uint8Array.from(p.content) } : null;
   }
 
   // 密碼對 → 回傳解開的檔案；密碼不對 → 回傳 null
@@ -1202,7 +1428,85 @@ footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
     }
     throw new Error("這種加密方式不支援，請先用 Excel 或 Word 移除密碼再放進來");
   }
-  root.OfficeCrypt = { open, decrypt };
+  const rand = n => crypto.getRandomValues(new Uint8Array(n));
+  const to64 = u => btoa(String.fromCharCode(...u));
+  // 不補位的 AES-CBC 加密（資料長度要是 16 的倍數）
+  const encRaw = async (key, iv, data) => new Uint8Array(await crypto.subtle.encrypt({ name: "AES-CBC", iv }, key, data)).slice(0, data.length);
+
+  // 用密碼把檔案加密回去：AES-256 + SHA-512，跟新版 Excel／Word 的做法相同
+  async function encrypt(data, pw, enc, CFB) {
+    const A = "SHA-512", salt = rand(16), ksalt = rand(16), fileKey = rand(32), hkey = rand(64), spinCount = 100000;
+    const h = await spin(A, salt, pw, spinCount);
+    const wrap = async (block, d) => encRaw(await importKey((await hash(A, cat(h, new Uint8Array(block)))).slice(0, 32)), salt, d);
+    const vin = rand(16);
+    const evi = await wrap([0xfe, 0xa7, 0xd2, 0x76, 0x3b, 0x4b, 0x9e, 0x79], vin);
+    const evh = await wrap([0xd7, 0xaa, 0x0f, 0x6d, 0x30, 0x61, 0x34, 0x4e], await hash(A, vin));
+    const ekv = await wrap([0x14, 0x6e, 0x0b, 0xe7, 0xab, 0xac, 0xd0, 0xd6], fileKey);
+
+    const key = await importKey(fileKey), n = Math.ceil(data.length / 16) * 16, pkg = new Uint8Array(8 + n), padded = new Uint8Array(n);
+    padded.set(data); new DataView(pkg.buffer).setBigUint64(0, BigInt(data.length), true);
+    for (let i = 0, p = 0; p < n; i++, p += 4096)
+      pkg.set(await encRaw(key, (await hash(A, cat(ksalt, le32(i)))).slice(0, 16), padded.slice(p, p + 4096)), 8 + p);
+    const mac = await crypto.subtle.importKey("raw", hkey, { name: "HMAC", hash: A }, false, ["sign"]);
+    const iv = async b => (await hash(A, cat(ksalt, new Uint8Array(b)))).slice(0, 16);
+    const ehk = await encRaw(key, await iv([0x5f, 0xb2, 0xad, 0x01, 0x0c, 0xb9, 0xe1, 0xf6]), hkey);
+    const ehv = await encRaw(key, await iv([0xa0, 0x67, 0x7f, 0x02, 0xb2, 0x2c, 0x84, 0x33]), new Uint8Array(await crypto.subtle.sign("HMAC", mac, pkg)));
+
+    const spec = 'saltSize="16" blockSize="16" keyBits="256" hashSize="64" cipherAlgorithm="AES" cipherChaining="ChainingModeCBC" hashAlgorithm="SHA512"';
+    const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<encryption xmlns="http://schemas.microsoft.com/office/2006/encryption" xmlns:p="http://schemas.microsoft.com/office/2006/keyEncryptor/password"><keyData ${spec} saltValue="${to64(ksalt)}"/><dataIntegrity encryptedHmacKey="${to64(ehk)}" encryptedHmacValue="${to64(ehv)}"/><keyEncryptors><keyEncryptor uri="http://schemas.microsoft.com/office/2006/keyEncryptor/password"><p:encryptedKey spinCount="${spinCount}" ${spec} saltValue="${to64(salt)}" encryptedVerifierHashInput="${to64(evi)}" encryptedVerifierHashValue="${to64(evh)}" encryptedKeyValue="${to64(ekv)}"/></keyEncryptor></keyEncryptors></encryption>`;
+    const info = cat(new Uint8Array([4, 0, 4, 0, 0x40, 0, 0, 0]), new TextEncoder().encode(xml));
+    // 沿用原檔的外殼，只換掉加密資訊和內容
+    const c = CFB.read(enc.cfb, { type: "array" });
+    for (const [name, d] of [["EncryptionInfo", info], ["EncryptedPackage", pkg]]) { const f = CFB.find(c, name); f.content = d; f.size = d.length; }
+    const out = new Uint8Array(CFB.write(c, { type: "array" }));
+    // 自己先解一次，確定密碼開得起來、內容一樣，才交給使用者
+    const back = await decrypt(open(out, CFB), pw);
+    if (!back || back.length !== data.length || !same(back, data, data.length)) throw new Error("重新加密失敗，為了安全沒有產生檔案");
+    return out;
+  }
+
+  // 整頁圖片的 PDF，用 AES-256 加密（PDF 2.0 標準，Acrobat、Chrome、Edge 都能開）
+  async function lockedPdf(pages, password) {
+    const te = new TextEncoder(), pw = te.encode(password).slice(0, 127), none = new Uint8Array(0), iv0 = new Uint8Array(16);
+    const hx = u => "<" + Array.from(u, b => b.toString(16).padStart(2, "0")).join("") + ">";
+    const kdf = async (salt, udata) => {
+      let K = await hash("SHA-256", cat(pw, salt, udata)), last = 0;
+      for (let i = 0; i < 64 || last > i - 32; i++) {
+        const one = cat(pw, K, udata), k1 = new Uint8Array(one.length * 64);
+        for (let j = 0; j < 64; j++) k1.set(one, j * one.length);
+        const E = await encRaw(await importKey(K.slice(0, 16)), K.slice(16, 32), k1);
+        K = await hash(["SHA-256", "SHA-384", "SHA-512"][E.slice(0, 16).reduce((a, b) => a + b, 0) % 3], E);
+        last = E[E.length - 1];
+      }
+      return K.slice(0, 32);
+    };
+    const fk = rand(32), key = await importKey(fk), s1 = rand(8), s2 = rand(8), s3 = rand(8), s4 = rand(8);
+    const U = cat(await kdf(s1, none), s1, s2), UE = await encRaw(await importKey(await kdf(s2, none)), iv0, fk);
+    const O = cat(await kdf(s3, U), s3, s4), OE = await encRaw(await importKey(await kdf(s4, U)), iv0, fk);
+    const perms = await encRaw(key, iv0, cat(new Uint8Array([0xfc, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x54, 0x61, 0x64, 0x62]), rand(4)));
+    const chunks = [], off = []; let pos = 0;
+    const put = x => { const b = typeof x === "string" ? te.encode(x) : x; chunks.push(b); pos += b.length; };
+    const obj = (n, body) => { off[n] = pos; put(`${n} 0 obj\n${body}\nendobj\n`); };
+    const stream = async (n, dict, d) => {
+      const iv = rand(16), e = cat(iv, new Uint8Array(await crypto.subtle.encrypt({ name: "AES-CBC", iv }, key, d)));
+      off[n] = pos; put(`${n} 0 obj\n<<${dict}/Length ${e.length}>>\nstream\n`); put(e); put("\nendstream\nendobj\n");
+    };
+    put("%PDF-1.7\n"); put(new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
+    obj(1, "<</Type/Catalog/Pages 2 0 R/Extensions<</ADBE<</BaseVersion/1.7/ExtensionLevel 8>>>>>>");
+    obj(2, `<</Type/Pages/Count ${pages.length}/Kids[${pages.map((_, i) => `${4 + i * 3} 0 R`).join(" ")}]>>`);
+    obj(3, `<</Filter/Standard/V 5/R 6/Length 256/CF<</StdCF<</Type/CryptFilter/CFM/AESV3/AuthEvent/DocOpen/Length 32>>>>/StmF/StdCF/StrF/StdCF/U${hx(U)}/UE${hx(UE)}/O${hx(O)}/OE${hx(OE)}/Perms${hx(perms)}/P -4/EncryptMetadata true>>`);
+    for (let i = 0; i < pages.length; i++) {
+      const p = pages[i], n = 4 + i * 3, w = p.w.toFixed(2), h = p.h.toFixed(2);
+      obj(n, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${w} ${h}]/Resources<</XObject<</I ${n + 2} 0 R>>>>/Contents ${n + 1} 0 R>>`);
+      await stream(n + 1, "", te.encode(`q ${w} 0 0 ${h} 0 0 cm /I Do Q`));
+      await stream(n + 2, `/Type/XObject/Subtype/Image/Width ${p.pw}/Height ${p.ph}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode`, b64(p.src.split(",")[1]));
+    }
+    const x = pos, cnt = 4 + pages.length * 3 - 0, id = hx(rand(16));
+    put(`xref\n0 ${cnt}\n0000000000 65535 f \n` + off.slice(1).map(o => String(o).padStart(10, "0") + " 00000 n \n").join(""));
+    put(`trailer\n<</Size ${cnt}/Root 1 0 R/Encrypt 3 0 R/ID[${id}${id}]>>\nstartxref\n${x}\n%%EOF\n`);
+    return cat(...chunks);
+  }
+  root.OfficeCrypt = { open, decrypt, encrypt, lockedPdf };
 })(globalThis);
 </script>
 <!-- 程式庫 xlsx/0.18.5/xlsx.full.min.js -->
@@ -1748,7 +2052,7 @@ const baseName = n => n.replace(/\.[^.]+$/, "");
 function makeCard(name) {
   const el = document.createElement("article");
   el.className = "card";
-  el.innerHTML = `<h3></h3><p class="status">處理中…</p><div class="bar"><i></i></div><ul class="rep"></ul><div class="dl"></div><div class="chk"></div>`;
+  el.innerHTML = `<h3></h3><p class="status">處理中…</p><div class="bar"><i></i></div><ul class="rep"></ul><div class="dl"></div><div class="chk"></div><div class="pv" hidden></div>`;
   el.querySelector("h3").textContent = name;
   $("results").prepend(el);
   $("clearRow").hidden = false;
@@ -1780,6 +2084,77 @@ function makeCard(name) {
       a.title = fname;
       q(".dl").append(a);
     },
+    // 按下去才產生檔案（PDF 要把手動黑框一起做進去）
+    downloadLater: (make, fname, mime) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = "下載去敏後的檔案"; b.title = fname;
+      b.addEventListener("click", async () => {
+        b.disabled = true; b.textContent = "產生檔案中…";
+        try {
+          const a = document.createElement("a"), url = URL.createObjectURL(new Blob([await make()], { type: mime }));
+          a.href = url; a.download = fname; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+          b.textContent = "下載去敏後的檔案";
+        } catch (e) { console.error(e); b.textContent = "產生失敗，請再按一次"; }
+        b.disabled = false;
+      });
+      q(".dl").append(b);
+    },
+    // PDF 預覽：拖曳框選＝蓋黑框；點虛線框＝遮那張圖；點黑框＝取消
+    preview: pages => {
+      const pv = q(".pv"); pv.hidden = false;
+      pv.innerHTML = `<h4>預覽與手動遮蔽</h4><p>按住滑鼠拖曳，就能蓋上黑框。<b>虛線框</b>是圖片（簽名、印章、商標…），點一下就遮住。點手動加的黑框可以取消。改完再按上面的「下載去敏後的檔案」。</p>
+        <div class="pvbar"><button type="button" data-a="prev">上一頁</button><span></span><button type="button" data-a="next">下一頁</button><button type="button" data-a="undo">復原上一個</button><button type="button" data-a="clear">清除這頁的手動黑框</button></div>
+        <div class="stage"><img alt="去敏後的頁面預覽" draggable="false"></div>`;
+      const stage = pv.querySelector(".stage"), btn = a => pv.querySelector(`[data-a=${a}]`);
+      let n = 0;
+      const place = (e, b) => { e.style.left = b.x * 100 + "%"; e.style.top = b.y * 100 + "%"; e.style.width = b.w * 100 + "%"; e.style.height = b.h * 100 + "%"; };
+      const inside = (i, b) => i.x >= b.x - 0.003 && i.y >= b.y - 0.003 && i.x + i.w <= b.x + b.w + 0.003 && i.y + i.h <= b.y + b.h + 0.003;
+      const act = e => {
+        const pg = pages[n];
+        if (e._sug) { const i = e._sug, x = Math.max(0, i.x - 0.002), y = Math.max(0, i.y - 0.002); pg.boxes.push({ x, y, w: Math.min(1 - x, i.w + 0.004), h: Math.min(1 - y, i.h + 0.004) }); }
+        else if (e._man) pg.boxes.splice(pg.boxes.indexOf(e._man), 1);
+        else return;
+        draw();
+      };
+      function draw() {
+        const pg = pages[n], im = stage.querySelector("img");
+        if (im.src !== pg.img) im.src = pg.img;
+        stage.querySelectorAll("button").forEach(e => e.remove());
+        const mk = (cls, b, title) => { const e = document.createElement("button"); e.type = "button"; e.className = cls; e.title = title; e.setAttribute("aria-label", title); place(e, b); stage.append(e); return e; };
+        for (const i of pg.images) if (!pg.boxes.some(b => inside(i, b))) mk("sug", i, "點一下遮住這張圖片")._sug = i;
+        for (const b of pg.boxes) mk("man", b, "點一下取消這個黑框")._man = b;
+        pv.querySelector(".pvbar span").textContent = `第 ${n + 1} / ${pages.length} 頁`;
+        btn("prev").disabled = n === 0; btn("next").disabled = n === pages.length - 1;
+        btn("undo").disabled = btn("clear").disabled = !pg.boxes.length;
+      }
+      btn("prev").addEventListener("click", () => { n--; draw(); });
+      btn("next").addEventListener("click", () => { n++; draw(); });
+      btn("undo").addEventListener("click", () => { pages[n].boxes.pop(); draw(); });
+      btn("clear").addEventListener("click", () => { pages[n].boxes = []; draw(); });
+      stage.addEventListener("click", e => { if (e.detail === 0) act(e.target); });      // 鍵盤操作
+      let d = null;
+      const at = e => { const r = stage.querySelector("img").getBoundingClientRect(), c = v => Math.min(1, Math.max(0, v)); return [c((e.clientX - r.left) / r.width), c((e.clientY - r.top) / r.height)]; };
+      const rect = (a, b) => ({ x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), w: Math.abs(a[0] - b[0]), h: Math.abs(a[1] - b[1]) });
+      stage.addEventListener("pointerdown", e => {
+        if (e.button !== 0 || d) return;
+        e.preventDefault(); stage.setPointerCapture(e.pointerId);
+        d = { id: e.pointerId, p: at(e), sx: e.clientX, sy: e.clientY, t: e.target, el: null };
+      });
+      stage.addEventListener("pointermove", e => {
+        if (!d || e.pointerId !== d.id) return;
+        if (!d.el) { if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 5) return; d.el = document.createElement("div"); d.el.className = "draw"; stage.append(d.el); }
+        place(d.el, rect(d.p, at(e)));
+      });
+      const end = (e, ok) => {
+        if (!d || e.pointerId !== d.id) return;
+        const g = d; d = null;
+        if (g.el) { g.el.remove(); const b = rect(g.p, at(e)); if (ok && b.w > 0.002 && b.h > 0.002) { pages[n].boxes.push(b); draw(); } }
+        else if (ok) act(g.t);
+      };
+      stage.addEventListener("pointerup", e => end(e, true));
+      stage.addEventListener("pointercancel", e => end(e, false));
+      draw();
+    },
     checklist: list => {
       const box = q(".chk");
       if (!list.length) { box.innerHTML = `<h4>去敏檢查清單：沒有發現疑似漏網的個資，仍建議抽查幾筆。</h4>`; return; }
@@ -1798,12 +2173,15 @@ function decodeText(buf) {
   catch { return new TextDecoder("big5").decode(buf); }
 }
 
-async function doExcel(file, buf, ui) {
+// 原檔有密碼：下載的檔案（包含檢查清單）用同一組密碼加密回去
+const seal = (bytes, lock) => lock ? OfficeCrypt.encrypt(new Uint8Array(bytes), lock.pw, lock.enc, XLSX.CFB) : bytes;
+
+async function doExcel(file, buf, ui, lock) {
   if (!window.XLSX) throw new Error("Excel 程式庫沒有載入，請重新整理網頁");
   const isCsv = /\.csv$/i.test(file.name);
   const wb = isCsv ? XLSX.read(decodeText(buf), { type: "string", raw: true }) : XLSX.read(buf, { type: "array", cellDates: true });
   ui.progress(0.4);
-  const { checklist, report } = PIIFiles.processWorkbook(wb, XLSX);
+  const { checklist, report, edits } = PIIFiles.processWorkbook(wb, XLSX);
   ui.progress(0.8);
   ui.report(report);
   if (isCsv) {
@@ -1814,28 +2192,44 @@ async function doExcel(file, buf, ui) {
     ui.download(XLSX.write(cw, { bookType: "xlsx", type: "array" }), `${baseName(file.name)}_檢查清單.xlsx`,
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "下載檢查清單");
   } else {
-    PIIFiles.addChecklistSheet(wb, XLSX, checklist);
-    ui.download(XLSX.write(wb, { bookType: "xlsx", type: "array" }), `${baseName(file.name)}_去敏_${stamp()}.xlsx`,
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    const XL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", u = new Uint8Array(buf), isZip = u[0] === 0x50 && u[1] === 0x4B;
+    let bytes = null;
+    if (isZip) {
+      try { bytes = await PIIFiles.patchXlsx(buf, edits, JSZip, checklist); }
+      catch (e) { console.error(e); }
+    }
+    if (bytes) {
+      const m = /\.xlsm$/i.test(file.name);
+      ui.download(await seal(bytes, lock), `${baseName(file.name)}_去敏_${stamp()}.${m ? "xlsm" : "xlsx"}`, m ? "application/vnd.ms-excel.sheet.macroEnabled.12" : XL);
+    } else {
+      ui.download(await seal(XLSX.write(wb, { bookType: "xlsx", type: "array" }), lock), `${baseName(file.name)}_去敏_${stamp()}.xlsx`, XL);
+      checklist.unshift({ sheet: "整份檔案", addr: "格式", why: "格式沒有保留", text: isZip ? "這個檔案的結構比較特別，只能保留文字" : "舊版 .xls 只能保留文字。請先用 Excel 或 WPS 另存成 .xlsx 再放進來，格式就會保留" });
+    }
+    if (checklist.length) {
+      const cw = XLSX.utils.book_new();
+      PIIFiles.addChecklistSheet(cw, XLSX, checklist.map(c => ({ ...c })), true);
+      ui.download(await seal(XLSX.write(cw, { bookType: "xlsx", type: "array" }), lock), `${baseName(file.name)}_檢查清單.xlsx`, XL, "下載檢查清單（自己看，不要外傳）");
+    }
   }
   return checklist;
 }
 
-async function doWord(file, buf, ui) {
+async function doWord(file, buf, ui, lock) {
   if (!window.JSZip) throw new Error("Word 程式庫沒有載入，請重新整理網頁");
   const { bytes, checklist, report } = await PIIFiles.processDocx(buf, JSZip, DOMParser, XMLSerializer);
   ui.report(report);
-  ui.download(bytes, `${baseName(file.name)}_去敏_${stamp()}.docx`, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+  ui.download(await seal(bytes, lock), `${baseName(file.name)}_去敏_${stamp()}.docx`, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
   return checklist;
 }
 
 async function doPdf(file, buf, ui, password) {
   if (!window.pdfjsLib || !window.jspdf) throw new Error("PDF 程式庫沒有載入，請重新整理網頁");
   await setupPdfWorker();
-  const { bytes, checklist, report } = await PIIFiles.processPdf(new Uint8Array(buf.slice(0)), pdfjsLib, jspdf.jsPDF,
+  const { pages, checklist, report } = await PIIFiles.processPdf(new Uint8Array(buf.slice(0)), pdfjsLib, jspdf.jsPDF,
     (i, n) => { ui.progress(i / n); ui.status(`處理中…第 ${i} / ${n} 頁`); }, password);
   ui.report(report);
-  ui.download(bytes, `${baseName(file.name)}_去敏_${stamp()}.pdf`, "application/pdf");
+  ui.downloadLater(() => PIIFiles.buildPdf(pages, jspdf.jsPDF, password), `${baseName(file.name)}_去敏_${stamp()}.pdf`, "application/pdf");
+  ui.preview(pages);
   return checklist;
 }
 
@@ -1863,7 +2257,7 @@ async function processOne(file, ui, ask) {
   const ext = (file.name.match(/\.([^.]+)$/) || [])[1]?.toLowerCase() || "";
   if (ext === "doc") throw new Error("舊版 .doc 不支援，請先在 Word 裡「另存新檔」成 .docx");
   if (!["xlsx", "xlsm", "xls", "csv", "docx", "pdf"].includes(ext)) throw new Error("不支援這種檔案，請用 Excel、Word（.docx）或 PDF");
-  let buf = await file.arrayBuffer(), locked = false, list;
+  let buf = await file.arrayBuffer(), locked = false, lock = null, list;
   ui.progress(0.05);
   if (ext === "pdf") {
     try { list = await doPdf(file, buf, ui); }
@@ -1882,12 +2276,17 @@ async function processOne(file, ui, ask) {
       if (enc) {
         locked = true;
         // VelvetSweatshop 是 Excel「唯讀保護」檔案的內建密碼，不用問使用者
-        buf = (await unlock(ui, ask, pw => OfficeCrypt.decrypt(enc, pw, f => ui.progress(f * 0.15)), ["VelvetSweatshop"])).buffer;
+        buf = (await unlock(ui, ask, async pw => {
+          const r = await OfficeCrypt.decrypt(enc, pw, f => ui.progress(f * 0.15));
+          if (r) lock = { pw, enc };
+          return r;
+        }, ["VelvetSweatshop"])).buffer;
+        locked = lock.pw !== "VelvetSweatshop";
       }
     }
     ui.progress(0.15);
     ui.status("處理中…");
-    try { list = ext === "docx" ? await doWord(file, buf, ui) : await doExcel(file, buf, ui); }
+    try { list = ext === "docx" ? await doWord(file, buf, ui, lock) : await doExcel(file, buf, ui, lock); }
     catch (e) {
       if (/password|encrypt/i.test(e && e.message)) throw new Error("舊版 .xls 的密碼這裡解不開，請先在 Excel 或 WPS 開啟，另存成 .xlsx（可以保留密碼）再放進來");
       throw e;
@@ -1895,7 +2294,8 @@ async function processOne(file, ui, ask) {
   }
   ui.progress(1);
   ui.checklist(list);
-  ui.status("完成！請下載去敏後的檔案，並確認下面的檢查清單。" + (locked ? "提醒：下載的檔案沒有密碼，需要的話請自己再加。" : ""), "done");
+  const hasImg = list.some(c => /張圖片|整頁是圖片|沒有文字/.test(c.why));
+  ui.status((hasImg ? "文字處理完了，但檔案裡有圖片，請先看下面的檢查清單確認，再下載。" : "完成！請下載去敏後的檔案，並確認下面的檢查清單。") + (locked ? "下載的檔案已經用原本的密碼加密好了。" : ""), "done");
 }
 
 async function handleFiles(files) {
